@@ -412,7 +412,15 @@ struct ProductivityCard: View {
                     Button {
                         withAnimation(.easeInOut(duration: 0.18)) { section = item }
                     } label: {
-                        Label(item.title, systemImage: item.symbol)
+                        HStack(spacing: 5) {
+                            Image(systemName: item.symbol)
+                                .fixedSize()
+                            Text(item.title)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.78)
+                                .allowsTightening(true)
+                                .layoutPriority(1)
+                        }
                             .font(.system(size: 10.5, weight: .semibold))
                             .foregroundStyle(section == item ? .white : .gray)
                             .symbolRenderingMode(.monochrome)

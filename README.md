@@ -77,7 +77,7 @@ Requires macOS 14+ and Xcode:
 
 ```bash
 git clone https://github.com/ricdanyalgil/danyalgil-dynamic-island.git
-cd danyalgil-dynamic-island
+cd danyalgil-dynamic-island/DanyalgilDynamicIsland_1
 ./build_app.sh
 ```
 
@@ -90,3 +90,8 @@ Made with 💜 by **The Danyalgil Company**
 *Questions or ideas? Open an [issue](../../issues).*
 
 </div>
+
+
+## 🤝 Contributing
+
+Contributions are very welcome! This project is young and there is a lot of fun work to do — new widgets, better animations, more notification sources, translations. Fork the repo, make your changes inside `DanyalgilDynamicIsland_1/` and open a pull request. Found a bug or have an idea? Open an [issue](../../issues). Every star ⭐ helps the project grow!

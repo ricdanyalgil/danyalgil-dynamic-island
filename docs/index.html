@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Danyalgil Dynamic Island turns your Mac notch into a native control, meeting and productivity center.">
+  <meta name="theme-color" content="#050507">
+  <title>Danyalgil Dynamic Island — Your notch, made useful</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050507;
+      --panel: rgba(255,255,255,.055);
+      --line: rgba(255,255,255,.09);
+      --text: #f7f7fa;
+      --muted: #a5a5af;
+      --orange: #ff8a2a;
+      --blue: #2f9bff;
+      --green: #2dcc70;
+      --purple: #9b6cff;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(900px 500px at 50% -120px, rgba(119,69,255,.28), transparent 70%),
+        radial-gradient(700px 500px at 10% 55%, rgba(0,122,255,.12), transparent 70%),
+        var(--bg);
+      line-height: 1.5;
+    }
+    a { color: inherit; text-decoration: none; }
+    .nav {
+      position: sticky; top: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      width: min(1120px, calc(100% - 40px)); margin: auto; padding: 18px 0;
+      backdrop-filter: blur(18px);
+    }
+    .brand { font-weight: 750; letter-spacing: -.02em; }
+    .brand span { color: var(--purple); }
+    .nav-links { display: flex; gap: 22px; align-items: center; color: var(--muted); font-size: 14px; }
+    .nav-links a:hover { color: var(--text); }
+    .button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 46px; padding: 0 20px; border-radius: 999px;
+      background: #fff; color: #060609; font-weight: 700;
+      box-shadow: 0 14px 40px rgba(255,255,255,.12);
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+    .button:hover { transform: translateY(-2px); box-shadow: 0 18px 48px rgba(255,255,255,.17); }
+    .button.secondary { background: var(--panel); color: var(--text); border: 1px solid var(--line); box-shadow: none; }
+    .hero { width: min(1050px, calc(100% - 40px)); margin: 92px auto 80px; text-align: center; }
+    .eyebrow {
+      display: inline-flex; gap: 8px; align-items: center; padding: 7px 12px;
+      border: 1px solid rgba(155,108,255,.28); border-radius: 999px;
+      background: rgba(155,108,255,.09); color: #c8b2ff; font-size: 13px; font-weight: 650;
+    }
+    h1 { max-width: 850px; margin: 24px auto 18px; font-size: clamp(52px, 8vw, 94px); line-height: .98; letter-spacing: -.065em; }
+    .gradient { background: linear-gradient(90deg, #fff, #b9a4ff 48%, #70c7ff); -webkit-background-clip: text; color: transparent; }
+    .lead { max-width: 700px; margin: auto; color: var(--muted); font-size: clamp(18px, 2.2vw, 22px); }
+    .actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+    .language-note { margin-top: 18px; color: #777782; font-size: 13px; }
+    .showcase { width: min(1120px, calc(100% - 30px)); margin: 0 auto 110px; }
+    .shot {
+      overflow: hidden; margin: 22px 0; padding: 1px; border-radius: 30px;
+      background: linear-gradient(135deg, rgba(255,255,255,.18), rgba(255,255,255,.03));
+      box-shadow: 0 40px 100px rgba(0,0,0,.48);
+    }
+    .shot img { display: block; width: 100%; border-radius: 29px; background: #000; }
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+    section { width: min(1120px, calc(100% - 40px)); margin: 110px auto; }
+    .section-head { max-width: 700px; margin-bottom: 34px; }
+    .kicker { color: var(--purple); font-weight: 750; text-transform: uppercase; letter-spacing: .12em; font-size: 12px; }
+    h2 { margin: 8px 0 12px; font-size: clamp(34px, 5vw, 56px); line-height: 1.04; letter-spacing: -.045em; }
+    .section-head p { color: var(--muted); font-size: 18px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .card {
+      min-height: 210px; padding: 24px; border-radius: 22px; background: var(--panel);
+      border: 1px solid var(--line); backdrop-filter: blur(16px);
+    }
+    .icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 13px; margin-bottom: 35px; font-size: 22px; background: rgba(255,255,255,.08); }
+    .card h3 { margin: 0 0 8px; font-size: 19px; }
+    .card p { margin: 0; color: var(--muted); font-size: 14px; }
+    .privacy {
+      display: grid; grid-template-columns: 1.1fr .9fr; gap: 30px; align-items: center;
+      padding: 44px; border: 1px solid var(--line); border-radius: 28px;
+      background: linear-gradient(135deg, rgba(45,204,112,.1), rgba(255,255,255,.035));
+    }
+    .privacy h2 { font-size: clamp(32px, 4vw, 50px); }
+    .checks { display: grid; gap: 13px; color: #c7c7ce; }
+    .checks div::before { content: "✓"; color: var(--green); font-weight: 800; margin-right: 10px; }
+    .cta { text-align: center; padding: 80px 24px; border-radius: 32px; background: linear-gradient(135deg, rgba(155,108,255,.2), rgba(47,155,255,.1)); border: 1px solid var(--line); }
+    .cta h2 { max-width: 750px; margin: 0 auto 16px; }
+    .cta p { color: var(--muted); margin-bottom: 28px; }
+    footer { display: flex; justify-content: space-between; gap: 24px; width: min(1120px, calc(100% - 40px)); margin: 80px auto 0; padding: 34px 0; border-top: 1px solid var(--line); color: #797984; font-size: 13px; }
+    @media (max-width: 820px) {
+      .nav-links a:not(.button) { display: none; }
+      .hero { margin-top: 60px; }
+      .split, .grid, .privacy { grid-template-columns: 1fr; }
+      .privacy { padding: 28px; }
+      .grid { gap: 12px; }
+      .card { min-height: 180px; }
+      footer { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <a class="brand" href="#">Danyalgil <span>Dynamic Island</span></a>
+    <div class="nav-links">
+      <a href="#features">Features</a>
+      <a href="#privacy">Privacy</a>
+      <a href="https://github.com/ricdanyalgil/danyalgil-dynamic-island">GitHub</a>
+      <a class="button" href="https://github.com/ricdanyalgil/danyalgil-dynamic-island/releases/latest">Download</a>
+    </div>
+  </nav>
+
+  <main>
+    <header class="hero">
+      <div class="eyebrow">✦ Native for macOS 14+</div>
+      <h1><span class="gradient">The iPhone's Dynamic Island, living on your Mac.</span></h1>
+      <p class="lead">Universal media controls, glanceable notifications, weather, calendar, widgets and AirDrop — beautifully organized around the notch.</p>
+      <div class="actions">
+        <a class="button" href="https://github.com/ricdanyalgil/danyalgil-dynamic-island/releases/latest">↓ Download 2.2.0</a>
+        <a class="button secondary" href="https://github.com/ricdanyalgil/danyalgil-dynamic-island">View on GitHub</a>
+      </div>
+      <div class="language-note">Available in English and Portuguese · Automatic or manual language selection</div>
+    </header>
+
+    <div class="showcase">
+      <div class="shot"><img src="screenshots/media-on-mac.png" alt="Danyalgil Dynamic Island universal media controls on a real Mac"></div>
+      <div class="split">
+        <div class="shot"><img src="screenshots/productivity-on-mac.png" alt="Pomodoro and productivity center on a real Mac"></div>
+        <div class="shot"><img src="screenshots/controls-on-mac.png" alt="Clean sound, brightness, Wi-Fi and Bluetooth controls on a real Mac"></div>
+      </div>
+      <div class="shot"><img src="screenshots/mac-desktop.png" alt="Danyalgil Dynamic Island compact on the Mac desktop"></div>
+    </div>
+
+    <section id="features">
+      <div class="section-head">
+        <div class="kicker">One island. Your whole day.</div>
+        <h2>Useful when you need it. Invisible when you do not.</h2>
+        <p>Every screen is designed for quick glances and one-click actions, with a configurable hover delay.</p>
+      </div>
+      <div class="grid">
+        <article class="card"><div class="icon">⏱</div><h3>Productivity</h3><p>Pomodoro focus and break sessions, persistent tasks and a stopwatch that stays visible while running.</p></article>
+        <article class="card"><div class="icon">📅</div><h3>Meetings</h3><p>A reminder at T−5 and a persistent Join action at T−2 for Meet, Zoom, Teams, Webex and more.</p></article>
+        <article class="card"><div class="icon">💬</div><h3>Messaging</h3><p>Guided notification connections for WhatsApp, Slack and Telegram with independent controls.</p></article>
+        <article class="card"><div class="icon">🎵</div><h3>Universal media</h3><p>Artwork, progress and playback controls for music and video from native apps or your browser.</p></article>
+        <article class="card"><div class="icon">🎛</div><h3>Clean controls</h3><p>Sound, brightness, Wi-Fi, Bluetooth, weather, battery and app shortcuts in a calm visual system.</p></article>
+        <article class="card"><div class="icon">🔕</div><h3>Notification focus</h3><p>Pause island notifications for 15 minutes, 1 hour or 12 hours — or enable Silent Mode.</p></article>
+        <article class="card"><div class="icon">⚡️</div><h3>Ready at login</h3><p>Starts automatically with your Mac by default, with a simple on/off setting in the menu bar.</p></article>
+      </div>
+    </section>
+
+    <section id="privacy" class="privacy">
+      <div>
+        <div class="kicker">Privacy by design</div>
+        <h2>Your island should help you, not watch you.</h2>
+        <p style="color:var(--muted)">Camera and microphone indicators read activity state only. Messaging integration mirrors macOS notifications locally and never asks for chat credentials.</p>
+      </div>
+      <div class="checks">
+        <div>No camera or microphone recording</div>
+        <div>No chat login or credential collection</div>
+        <div>Local-only terminal event server</div>
+        <div>Native Swift and SwiftUI architecture</div>
+        <div>Every major feature can be disabled</div>
+      </div>
+    </section>
+
+    <section class="cta">
+      <h2>Give your Mac notch a better job.</h2>
+      <p>Download the native app, drag it into Applications and make the island yours.</p>
+      <a class="button" href="https://github.com/ricdanyalgil/danyalgil-dynamic-island/releases/latest">Download Danyalgil Dynamic Island</a>
+    </section>
+  </main>
+
+  <footer>
+    <div>© 2026 The Danyalgil Company</div>
+    <div>English · Português · Built with SwiftUI</div>
+  </footer>
+</body>
+</html>

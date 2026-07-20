@@ -1,0 +1,25 @@
+#!/bin/bash
+# Sends a notification to the NotchFlow island.
+#
+# Usage:
+#   notch-notify "Title" ["Body"] ["AppName"] ["color"] ["SF Symbol icon"]
+#
+# Examples:
+#   notch-notify "Build finished"
+#   notch-notify "Claude is done" "Refactor ready" "Claude Code" "orange" "sparkles"
+#   notch-notify "Deploy failed" "Error at step 3" "CI" "red" "xmark.octagon.fill"
+#
+# Install into a directory on your PATH:
+#   chmod +x notch-notify && sudo cp notch-notify /usr/local/bin/
+
+TITLE="${1:-Task completed}"
+BODY="${2:-}"
+APP="${3:-Terminal}"
+COLOR="${4:-orange}"
+ICON="${5:-terminal.fill}"
+
+urlencode() {
+  python3 -c "import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))" "$1"
+}
+
+curl -s --max-time 2 "http://127.0.0.1:9876/notify?title=$(urlencode "$TITLE")&body=$(urlencode "$BODY")&app=$(urlencode "$APP")&color=$(urlencode "$COLOR")&icon=$(urlencode "$ICON")" > /dev/null || true

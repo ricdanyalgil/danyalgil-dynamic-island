@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key>
+    <string>Danyalgil Dynamic Island</string>
+    <key>CFBundleDisplayName</key>
+    <string>Danyalgil Dynamic Island</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.danyalgil.dynamicisland</string>
+    <key>CFBundleExecutable</key>
+    <string>DanyalgilIsland</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
+    <key>CFBundleVersion</key>
+    <string>2.2.0</string>
+    <key>CFBundleShortVersionString</key>
+    <string>2.2.0</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>14.0</string>
+    <key>LSUIElement</key>
+    <true/>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>Danyalgil Dynamic Island uses Automation to control Spotify and Apple Music.</string>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>Danyalgil Dynamic Island displays your upcoming events on the island.</string>
+    <key>NSCalendarsUsageDescription</key>
+    <string>Danyalgil Dynamic Island displays your upcoming events on the island.</string>
+    <key>NSCameraUsageDescription</key>
+    <string>Danyalgil Dynamic Island can display camera activity and an optional preview in future versions.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Danyalgil Dynamic Island can display microphone activity during calls and recordings.</string>
+    <key>NSBluetoothAlwaysUsageDescription</key>
+    <string>Danyalgil Dynamic Island displays and controls Bluetooth from the island widget.</string>
+    <key>NSBluetoothPeripheralUsageDescription</key>
+    <string>Danyalgil Dynamic Island displays and controls Bluetooth from the island widget.</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>Used only to display the Wi-Fi network name in the island widget.</string>
+    <key>NSLocationUsageDescription</key>
+    <string>Used only to display the Wi-Fi network name in the island widget.</string>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+</dict>
+</plist>

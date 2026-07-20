@@ -1,0 +1,10 @@
+.DS_Store
+.build/
+.swiftpm/
+*.xcuserstate
+xcuserdata/
+
+# Local distribution artifacts are published through GitHub Releases.
+Danyalgil Dynamic Island.app/
+DanyalgilDynamicIsland.dmg
+DanyalgilDynamicIsland-instalador.zip

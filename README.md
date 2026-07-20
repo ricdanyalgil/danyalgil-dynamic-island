@@ -4,94 +4,159 @@
 
 ### The iPhone's Dynamic Island, living on your Mac.
 
-**Crafted by The Danyalgil Company**
+*Crafted by The Danyalgil Company*
 
-![macOS](https://img.shields.io/badge/macOS-14%2B-blue?logo=apple&logoColor=white)
-![Swift](https://img.shields.io/badge/Swift-5.9-orange?logo=swift&logoColor=white)
-![Version](https://img.shields.io/badge/version-2.1-purple)
-![License](https://img.shields.io/badge/license-MIT-green)
+[![macOS 14+](https://img.shields.io/badge/macOS-14%2B-0A84FF?logo=apple&logoColor=white)](https://www.apple.com/macos/)
+[![Swift 5.9](https://img.shields.io/badge/Swift-5.9-F05138?logo=swift&logoColor=white)](https://swift.org/)
+[![Version 2.2.0](https://img.shields.io/badge/version-2.2.0-8B5CF6)](../../releases/latest)
+[![English + Portuguese](https://img.shields.io/badge/languages-EN%20%7C%20PT-22C55E)](#languages)
+[![MIT License](https://img.shields.io/badge/license-MIT-white)](LICENSE)
 
-*Universal media controls • Glanceable notifications • Weather & calendar • Widgets • AirDrop through the notch*
+[Download the latest release](../../releases/latest) · [View the product page](docs/index.html) · [Report an issue](../../issues)
+
+**Universal media controls • Glanceable notifications • Weather & calendar • Widgets • AirDrop through the notch**
 
 </div>
 
 ---
 
-## ✨ Features
+## See it on a real Mac
 
-| | |
+<p align="center">
+  <img src="docs/screenshots/media-on-mac.png" alt="Universal media controls in Danyalgil Dynamic Island" width="960">
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/productivity-on-mac.png" alt="Pomodoro productivity center on macOS"></td>
+    <td width="50%"><img src="docs/screenshots/controls-on-mac.png" alt="Clean sound, brightness, Wi-Fi, Bluetooth, weather and clock controls"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Focus, tasks and stopwatch</strong></td>
+    <td align="center"><strong>Clean system controls</strong></td>
+  </tr>
+</table>
+
+<details>
+  <summary><strong>See the island at rest</strong></summary>
+  <br>
+  <img src="docs/screenshots/mac-desktop.png" alt="Danyalgil Dynamic Island in its compact state on macOS">
+</details>
+
+## Why Danyalgil Dynamic Island?
+
+Most notch utilities stop at decoration. Danyalgil Dynamic Island turns that space into a compact control center that stays out of the way until you need it.
+
+| Experience | What it does |
 |---|---|
-| 🎵 **Universal media** | Album art, track info and controls for ANY app — YouTube Music in your browser, Spotify, Apple Music, YouTube… Works even on new macOS versions where Apple locked down media access. |
-| 💬 **Glanceable notifications** | Slack, WhatsApp, Telegram, Messages, FaceTime, Mail and Gmail appear discreetly on the island. |
-| 🌙 **Silent mode** | One click and nothing pops up during meetings and presentations. |
-| 📅 **Calendar** | Today's and tomorrow's events, an alert 5 minutes before start, click to open Calendar. |
-| 🌤️ **Weather** | Your city's temperature always in sight — no location permission needed. |
-| ▦ **Widgets** | Clock, Wi-Fi, Bluetooth, battery, volume & brightness sliders and custom app shortcuts — keep your menu bar clean. |
-| 📥 **Dropzone + AirDrop** | Drag files onto the notch and send them via AirDrop. |
-| 🔋 **Indicators** | Charger connected, volume/brightness HUD, AirPods connected. |
-| 🖥️ **Every Mac** | With a notch, the island anchors to it; without one, it becomes an elegant floating pill. |
-| ⚡ **Native & light** | 100% Swift/SwiftUI, no Electron, minimal footprint. |
-| 🔔 **Updates** | The island itself tells you when a new version lands on this page. |
+| 🎵 **Universal media** | Artwork, track details, progress and playback controls for Apple Music, Spotify, browsers, YouTube and more. |
+| 📅 **Calendar & meetings** | Warns 5 minutes before an event and reveals a one-click **Join** action 2 minutes before Meet, Zoom, Teams, Webex and other online meetings. |
+| ✅ **Productivity center** | Pomodoro focus/break sessions, a persistent task list and a stopwatch. Running timers remain visible in the compact island. |
+| 💬 **Messaging apps** | Guided notification connections for WhatsApp, Slack and Telegram, with individual on/off controls. |
+| 🔕 **Notification control** | Pause island notifications for 15 minutes, 1 hour or 12 hours, then resume whenever you like. |
+| 🎛️ **Clean controls** | Sound, brightness, Wi-Fi, Bluetooth, battery, clock, weather and custom app shortcuts. |
+| 🟢 **Privacy indicators** | Detects when another app is using the camera or microphone and shows a visual mic activity indicator — without capturing content. |
+| 📥 **Dropzone + AirDrop** | Drop files on the notch and send them with AirDrop. |
+| 🌙 **Silent mode** | Temporarily keeps messages and popups out of sight during focused work or meetings. |
+| ⚡ **Native and light** | Built with Swift and SwiftUI. No Electron, no browser runtime. |
 
-## 📦 Installation
+## What is new in 2.2.0
 
-**1.** Download `DanyalgilDynamicIsland-instalador.zip` from the [Releases page](../../releases).
+- Redesigned notification cards with clear hierarchy and actions.
+- 5-minute meeting reminders and a persistent Join action from T−2 until the event ends.
+- Conference-link detection for Google Meet, Zoom, Teams, Webex, Jitsi, Whereby and more.
+- Pomodoro, tasks and stopwatch in a dedicated productivity tab.
+- Camera and microphone activity indicators.
+- Guided WhatsApp, Slack and Telegram notification connections.
+- Notification snooze controls for 15 minutes, 1 hour and 12 hours.
+- Configurable hover delay: Instant, 1 second or 3 seconds.
+- A cleaner control center with correct Wi-Fi, Bluetooth, sound and brightness icons.
+- Full English and Portuguese interface with Automatic or manual language selection.
+- A reorganized menu bar with feature groups and persistent preferences.
+- Automatic launch at login, enabled by default and adjustable from the menu bar.
 
-**2.** Unzip it and move **Danyalgil Dynamic Island.app** into **Applications**.
+## Installation
 
-**3.** The app is not notarized by Apple yet, so allow the first launch — open Terminal and paste:
+1. Download **`DanyalgilDynamicIsland.dmg`** from the [latest release](../../releases/latest).
+2. Open the DMG and drag **Danyalgil Dynamic Island** into **Applications**.
+3. Right-click the app and choose **Open** on first launch.
+
+The current community build is ad-hoc signed but not Apple-notarized. If Gatekeeper blocks it, run:
 
 ```bash
 xattr -cr "/Applications/Danyalgil Dynamic Island.app"
 open "/Applications/Danyalgil Dynamic Island.app"
 ```
 
-*(no-Terminal alternative: right-click the app → Open → Open)*
+## Permissions
 
-**4.** Grant the permissions that unlock everything:
+The app asks only for permissions required by the features you use.
 
-| Permission | Unlocks | Where |
-|---|---|---|
-| Full Disk Access | Notifications (Slack, WhatsApp…) | System Settings → Privacy & Security → Full Disk Access → **+** → Applications → Danyalgil Dynamic Island. Then relaunch the app. |
-| Calendar | Calendar tab | The app asks on first launch — accept. |
+| Permission | Used for |
+|---|---|
+| **Calendar** | Today/tomorrow events, meeting reminders and Join links. |
+| **Full Disk Access** | Mirroring macOS Notification Center items from WhatsApp, Slack, Telegram, Mail and supported apps. |
+| **Bluetooth** | Reading and controlling Bluetooth from the controls tab. |
+| **Location** | Displaying the current Wi-Fi network name when macOS requires location authorization. |
 
-**5.** Done! Hover over the notch (or the pill) and enjoy. The ✨ menu bar icon holds every option.
+Camera and microphone indicators read device activity state. They do not record video, audio, chats or credentials.
 
-## 🕹️ Quick tips
+## Menu bar settings
 
-Hover the notch to expand. Tabs: ♪ media • 📅 calendar • ▦ widgets • 📥 tray. The 🌙 button on top toggles silent mode. Drag any file onto the notch for the AirDrop tray. ✨ menu → "Add app to island…" creates your shortcuts.
+The ✨ menu keeps advanced controls out of the main interface:
 
-Terminal tools can ping the island when they finish:
+- Toggle meeting alerts, privacy indicators and productivity tools.
+- Connect and independently enable WhatsApp, Slack and Telegram.
+- Pause notifications for 15 min, 1 h or 12 h.
+- Choose Instant, 1 s or 3 s hover-to-open delay.
+- Select Automatic, English or Português.
+- Keep **Open at Login** enabled so the island is ready as soon as you sign in to your Mac.
+- Add custom application shortcuts.
+- Check for updates and open privacy settings.
+
+## Languages
+
+The interface is available in:
+
+- 🇬🇧 English
+- 🇵🇹 Português
+
+Choose **Automatic (macOS)** or select a language manually from ✨ → **Language / Idioma**. The preference changes the interface immediately and is remembered across launches.
+
+## Terminal integration
+
+Build tools and scripts can send a notification to the island through the local-only event server:
 
 ```bash
-curl "http://127.0.0.1:9876/notify?app=Terminal&title=Done&color=green"
+curl "http://127.0.0.1:9876/notify?app=Terminal&title=Build%20complete&color=green"
 ```
 
-## 🔄 Updates
+## Build from source
 
-The app checks this page every 12 hours. When a new version ships, the island lets you know and the ✨ menu gets a "Download new version…" button that brings you right back here.
-
-## 🛠️ Build from source
-
-Requires macOS 14+ and Xcode:
+Requirements: macOS 14+, Xcode and Swift 5.9+.
 
 ```bash
 git clone https://github.com/ricdanyalgil/danyalgil-dynamic-island.git
-cd danyalgil-dynamic-island/DanyalgilDynamicIsland_1
+cd danyalgil-dynamic-island
 ./build_app.sh
 ```
+
+The script produces:
+
+- `Danyalgil Dynamic Island.app`
+- `DanyalgilDynamicIsland.dmg`
+- `DanyalgilDynamicIsland-instalador.zip`
+
+## Contributing
+
+Ideas, fixes and translations are welcome. Open an [issue](../../issues) or submit a pull request. Please keep the experience native, lightweight and privacy-conscious.
 
 ---
 
 <div align="center">
 
-Made with 💜 by **The Danyalgil Company**
+Crafted with 💜 by **The Danyalgil Company**
 
-*Questions or ideas? Open an [issue](../../issues).*
+[Latest release](../../releases/latest) · [Product page](docs/index.html) · [License](LICENSE)
 
 </div>
-
-
-## 🤝 Contributing
-
-Contributions are very welcome! This project is young and there is a lot of fun work to do — new widgets, better animations, more notification sources, translations. Fork the repo, make your changes inside `DanyalgilDynamicIsland_1/` and open a pull request. Found a bug or have an idea? Open an [issue](../../issues). Every star ⭐ helps the project grow!

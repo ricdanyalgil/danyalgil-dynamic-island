@@ -1,0 +1,9 @@
+"NSAppleEventsUsageDescription" = "Danyalgil Dynamic Island uses Automation to control Spotify and Apple Music.";
+"NSCalendarsFullAccessUsageDescription" = "Danyalgil Dynamic Island displays your upcoming events on the island.";
+"NSCalendarsUsageDescription" = "Danyalgil Dynamic Island displays your upcoming events on the island.";
+"NSCameraUsageDescription" = "Danyalgil Dynamic Island can display camera activity and an optional preview in future versions.";
+"NSMicrophoneUsageDescription" = "Danyalgil Dynamic Island can display microphone activity during calls and recordings.";
+"NSBluetoothAlwaysUsageDescription" = "Danyalgil Dynamic Island displays and controls Bluetooth from the island widget.";
+"NSBluetoothPeripheralUsageDescription" = "Danyalgil Dynamic Island displays and controls Bluetooth from the island widget.";
+"NSLocationUsageDescription" = "Used only to display the Wi-Fi network name in the island widget.";
+"NSLocationWhenInUseUsageDescription" = "Used only to display the Wi-Fi network name in the island widget.";

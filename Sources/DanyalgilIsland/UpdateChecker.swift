@@ -11,7 +11,7 @@ import AppKit
 /// and the ✨ menu gets a download link. The URL can be changed without recompiling:
 ///   defaults write com.danyalgil.dynamicisland updateFeedURL "https://…/version.json"
 final class UpdateChecker {
-    static let currentVersion = "2.2.0"
+    static let currentVersion = "2.2.1"
 
     /// Official page URL (see the README to configure your own).
     private let defaultFeedURL = "https://raw.githubusercontent.com/ricdanyalgil/danyalgil-dynamic-island/main/version.json"

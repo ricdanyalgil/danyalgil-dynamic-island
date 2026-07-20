@@ -1,9 +1,10 @@
-# Danyalgil Dynamic Island 2.2.0
+# Danyalgil Dynamic Island 2.2.1
 
-Version 2.2.0 turns the island into a complete native meeting, productivity and control center.
+Version 2.2.1 turns the island into a complete native meeting, productivity and control center, with a final typography fix for the productivity tabs.
 
 ## Highlights
 
+- Keeps Foco, Tarefas and Cronômetro on one clean line in Portuguese.
 - New Pomodoro, task list and stopwatch productivity center.
 - Meeting reminder at T−5 and one-click Join action from T−2.
 - Automatic conference-link detection for Meet, Zoom, Teams, Webex and more.

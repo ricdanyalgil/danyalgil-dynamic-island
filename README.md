@@ -8,7 +8,7 @@
 
 [![macOS 14+](https://img.shields.io/badge/macOS-14%2B-0A84FF?logo=apple&logoColor=white)](https://www.apple.com/macos/)
 [![Swift 5.9](https://img.shields.io/badge/Swift-5.9-F05138?logo=swift&logoColor=white)](https://swift.org/)
-[![Version 2.2.0](https://img.shields.io/badge/version-2.2.0-8B5CF6)](../../releases/latest)
+[![Version 2.2.1](https://img.shields.io/badge/version-2.2.1-8B5CF6)](../../releases/latest)
 [![English + Portuguese](https://img.shields.io/badge/languages-EN%20%7C%20PT-22C55E)](#languages)
 [![MIT License](https://img.shields.io/badge/license-MIT-white)](LICENSE)
 
@@ -60,8 +60,9 @@ Most notch utilities stop at decoration. Danyalgil Dynamic Island turns that spa
 | 🌙 **Silent mode** | Temporarily keeps messages and popups out of sight during focused work or meetings. |
 | ⚡ **Native and light** | Built with Swift and SwiftUI. No Electron, no browser runtime. |
 
-## What is new in 2.2.0
+## What is new in 2.2.1
 
+- Productivity tabs now stay on one clean line in both English and Portuguese.
 - Redesigned notification cards with clear hierarchy and actions.
 - 5-minute meeting reminders and a persistent Join action from T−2 until the event ends.
 - Conference-link detection for Google Meet, Zoom, Teams, Webex, Jitsi, Whereby and more.

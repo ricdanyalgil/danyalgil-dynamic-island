@@ -12,7 +12,7 @@
 [![English + Portuguese](https://img.shields.io/badge/languages-EN%20%7C%20PT-22C55E)](#languages)
 [![MIT License](https://img.shields.io/badge/license-MIT-white)](LICENSE)
 
-[Download the latest release](../../releases/latest) · [View the product page](docs/index.html) · [Report an issue](../../issues)
+[Download the latest release](../../releases/latest) · [View the product page](https://ricdanyalgil.github.io/danyalgil-dynamic-island/) · [Report an issue](../../issues)
 
 **Universal media controls • Glanceable notifications • Weather & calendar • Widgets • AirDrop through the notch**
 
@@ -157,6 +157,6 @@ Ideas, fixes and translations are welcome. Open an [issue](../../issues) or subm
 
 Crafted with 💜 by **The Danyalgil Company**
 
-[Latest release](../../releases/latest) · [Product page](docs/index.html) · [License](LICENSE)
+[Latest release](../../releases/latest) · [Product page](https://ricdanyalgil.github.io/danyalgil-dynamic-island/) · [License](LICENSE)
 
 </div>

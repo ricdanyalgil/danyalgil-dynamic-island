@@ -1,0 +1,25 @@
+#!/bin/bash
+# Envia uma notificação para a ilha do NotchFlow.
+#
+# Uso:
+#   notch-notify "Título" ["Corpo"] ["NomeDoApp"] ["cor"] ["ícone SF Symbol"]
+#
+# Exemplos:
+#   notch-notify "Build concluído"
+#   notch-notify "Claude terminou" "Refatoração pronta" "Claude Code" "orange" "sparkles"
+#   notch-notify "Deploy falhou" "Erro no passo 3" "CI" "red" "xmark.octagon.fill"
+#
+# Instale em um diretório do PATH:
+#   chmod +x notch-notify && sudo cp notch-notify /usr/local/bin/
+
+TITLE="${1:-Atividade concluída}"
+BODY="${2:-}"
+APP="${3:-Terminal}"
+COLOR="${4:-orange}"
+ICON="${5:-terminal.fill}"
+
+urlencode() {
+  python3 -c "import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))" "$1"
+}
+
+curl -s --max-time 2 "http://127.0.0.1:9876/notify?title=$(urlencode "$TITLE")&body=$(urlencode "$BODY")&app=$(urlencode "$APP")&color=$(urlencode "$COLOR")&icon=$(urlencode "$ICON")" > /dev/null || true

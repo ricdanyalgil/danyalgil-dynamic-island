@@ -137,11 +137,11 @@ Choose **Automatic (macOS)** or select a language manually from ✨ → **Langua
 ## Terminal integration
 
 For automatic VS Code session and question integration, download
-`Danyalgil-Dynamic-Island-Terminal-Bridge-1.0.3.vsix` from the
+`Danyalgil-Dynamic-Island-Terminal-Bridge-1.0.5.vsix` from the
 [latest release](../../releases/latest), then install it with:
 
 ```bash
-code --install-extension Danyalgil-Dynamic-Island-Terminal-Bridge-1.0.3.vsix --force
+code --install-extension Danyalgil-Dynamic-Island-Terminal-Bridge-1.0.5.vsix --force
 ```
 
 Run **Developer: Restart Extension Host** once from the VS Code Command Palette.

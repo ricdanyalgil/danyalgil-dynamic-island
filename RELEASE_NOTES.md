@@ -8,6 +8,7 @@ Version 2.4.1 improves terminal questions with friendly text and reliable approv
 - Notarized and accepted by Apple, with tickets stapled to both the app and DMG.
 - Fixes “Always allow” by navigating the terminal selector and confirming with Enter.
 - Decodes spaces correctly instead of displaying `+` in terminal questions.
+- Ignores npm lifecycle output such as `package@version build/test` instead of presenting it as a choice.
 - Automatic, Light and Dark modes with a persistent menu-bar preference.
 - Roomier dashboard with grouped navigation, clearer section titles and adaptive cards.
 - A permanent VS Code terminal tab with a polished empty state.

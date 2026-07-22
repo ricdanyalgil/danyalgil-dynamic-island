@@ -107,6 +107,17 @@ function approvalPrompt(responseFor) {
   };
 }
 
+function isActivityLogLabel(label) {
+  const clean = label.trim();
+  if (/^(?:ran|running|working|worked|explored|read|searched|edited|called|waited|build|test(?:s|ing)?)(?:\b|…|\.\.\.)/i.test(clean)) {
+    return true;
+  }
+  // npm lifecycle headers look like `package@1.2.3 build` and are often
+  // prefixed by `>` in terminal output. They are status lines, not choices.
+  return /^(?:@[\w.-]+\/)?[\w.-]+@\d[\w.+-]*\s+(?:build|test|dev|start|lint|check|typecheck)(?::[\w.-]+)?$/i
+    .test(clean);
+}
+
 function detectPrompt(buffer) {
   const lines = usefulLines(buffer);
   if (lines.length === 0) return undefined;
@@ -137,6 +148,9 @@ function detectPrompt(buffer) {
         return { ...denial, followUp: answer };
       });
     }
+    // Numbered build/test output is common in agent transcripts. Only turn
+    // it into buttons when a real question appears immediately nearby.
+    if (!question) return undefined;
     const options = numbered.map(item => `${item.value}. ${item.label}`);
     return {
       title: question || 'Escolha uma opção no terminal',
@@ -166,7 +180,8 @@ function detectPrompt(buffer) {
   const visualOptions = recent
     .map((line, index) => {
       const match = line.match(/^([>❯●○])\s+(.{1,100})$/);
-      return match ? { line, index, selected: /[>❯●]/.test(match[1]), label: match[2].trim() } : undefined;
+      if (!match || isActivityLogLabel(match[2])) return undefined;
+      return { line, index, selected: /[>❯●]/.test(match[1]), label: match[2].trim() };
     })
     .filter(Boolean);
   if (visualOptions.length >= 2) {
@@ -190,6 +205,9 @@ function detectPrompt(buffer) {
           return { text: noSelection, execute: false, followUp: answer };
       });
     }
+    // A pair of status bullets (for example “Ran npm run build” and “Ran
+    // npm test”) is not a choice prompt. Require explicit question context.
+    if (!question) return undefined;
     return {
       title: question || 'Escolha uma opção no terminal',
       options,

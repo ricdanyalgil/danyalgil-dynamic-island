@@ -72,6 +72,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
             guard let self else { return }
             switch mode {
+            case "terminal":
+                self.viewModel.receiveTerminalPrompt(TerminalPrompt(
+                    appName: "VS Code · cyberShot",
+                    title: L10n.text("Allow terminal action?"),
+                    body: "npm run deploy",
+                    options: ["Yes", "Yes, always", "No", "Other…"],
+                    allowsTextEntry: true,
+                    placeholder: L10n.text("Type a response")
+                )) { _ in }
             case "notification":
                 self.viewModel.state = .closed
                 self.viewModel.activity = .none

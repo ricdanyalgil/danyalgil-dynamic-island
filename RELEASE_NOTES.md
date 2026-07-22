@@ -1,6 +1,11 @@
-# Danyalgil Dynamic Island 2.4.1
+# Danyalgil Dynamic Island 2.4.2
 
-Version 2.4.1 improves terminal questions with friendly text and reliable approval controls.
+Version 2.4.2 makes the VS Code bridge quieter and keeps hover interactions reliable across changing panel sizes.
+
+- Ignores npm lifecycle output such as `package@version build` and `package@version test` instead of presenting it as a choice.
+- Terminal Bridge 1.0.6 is reloaded across every open VS Code window after installation.
+- The island always collapses after the pointer leaves, even when expansion resized the panel underneath the mouse.
+- New clean, product-focused screenshots and an updated integration section in the README.
 
 ## Highlights
 

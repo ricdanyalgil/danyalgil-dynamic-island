@@ -108,13 +108,18 @@ function approvalPrompt(responseFor) {
 }
 
 function isActivityLogLabel(label) {
-  const clean = label.trim();
+  const clean = label
+    .replace(/[\u200B-\u200D\uFEFF]/g, '')
+    .replace(/^[\s>*›»•·-]+/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (/^(?:ran|running|working|worked|explored|read|searched|edited|called|waited|build|test(?:s|ing)?)(?:\b|…|\.\.\.)/i.test(clean)) {
     return true;
   }
   // npm lifecycle headers look like `package@1.2.3 build` and are often
-  // prefixed by `>` in terminal output. They are status lines, not choices.
-  return /^(?:@[\w.-]+\/)?[\w.-]+@\d[\w.+-]*\s+(?:build|test|dev|start|lint|check|typecheck)(?::[\w.-]+)?$/i
+  // prefixed by `>` in terminal output. Allow npm's pre/post and named-script
+  // variants, but always treat them as status lines rather than choices.
+  return /^(?:@[\w.-]+\/)?[\w.-]+@\d+(?:\.\d+){1,3}(?:[-+][\w.-]+)?\s+(?:pre|post)?(?:build|test|dev|start|lint|check|typecheck)(?::[\w.-]+)?(?:\s+.*)?$/i
     .test(clean);
 }
 
@@ -129,7 +134,7 @@ function detectPrompt(buffer) {
       const match = line.match(/^(?:[>❯]\s*)?(\d+)[.)]\s+(.{1,100})$/);
       return match ? { line, value: match[1], label: match[2].trim() } : undefined;
     })
-    .filter(Boolean);
+    .filter(item => item && !isActivityLogLabel(item.label));
   if (numbered.length >= 2) {
     const question = [...recent].reverse().find(line => questionPattern.test(line) && !numbered.some(item => item.line === line));
     const isApproval = numbered.some(item => /always|don.t ask|sempre|não pergunt/i.test(item.label))

@@ -13,6 +13,8 @@ private final class NotchPanel: NSPanel {
 final class NotchWindowController {
     private let panel: NSPanel
     private let viewModel: NotchViewModel
+    private var localMouseMonitor: Any?
+    private var globalMouseMonitor: Any?
 
     init(viewModel: NotchViewModel) {
         self.viewModel = viewModel
@@ -32,12 +34,28 @@ final class NotchWindowController {
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
         panel.isReleasedWhenClosed = false
+        panel.acceptsMouseMovedEvents = true
 
         let hosting = NSHostingView(
             rootView: NotchContentView().environmentObject(viewModel)
         )
         hosting.frame = .zero
         panel.contentView = hosting
+
+        // SwiftUI can miss `onHover(false)` when the panel resizes underneath
+        // the pointer during expansion. Observe pointer movement at AppKit
+        // level as a fallback so an expanded island can never remain stuck.
+        localMouseMonitor = NSEvent.addLocalMonitorForEvents(
+            matching: [.mouseMoved, .leftMouseDragged, .rightMouseDragged]
+        ) { [weak self] event in
+            Task { @MainActor in self?.updateHoverFromGlobalPointer() }
+            return event
+        }
+        globalMouseMonitor = NSEvent.addGlobalMonitorForEvents(
+            matching: [.mouseMoved, .leftMouseDragged, .rightMouseDragged]
+        ) { [weak self] _ in
+            Task { @MainActor in self?.updateHoverFromGlobalPointer() }
+        }
     }
 
     /// Always use the macOS primary display (the one that owns the menu bar).
@@ -62,6 +80,17 @@ final class NotchWindowController {
     func repositionOnScreen() {
         guard let screen = Self.targetScreen() else { return }
         panel.setFrame(frame(for: panel.frame.size, on: screen), display: true)
+    }
+
+    private func updateHoverFromGlobalPointer() {
+        guard viewModel.state == .expanded else { return }
+        let isInsidePanel = panel.frame.insetBy(dx: -2, dy: -2).contains(NSEvent.mouseLocation)
+        if isInsidePanel {
+            viewModel.cancelCollapse()
+        } else {
+            viewModel.cancelHoverExpansion()
+            viewModel.collapse(after: 0.25)
+        }
     }
 
     /// Resizes while keeping the top/center fixed.

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011">
   <Metadata>
-    <Identity Language="en-US" Id="danyalgil-dynamic-island-terminal" Version="1.0.5" Publisher="danyalgil" />
+    <Identity Language="en-US" Id="danyalgil-dynamic-island-terminal" Version="1.0.6" Publisher="danyalgil" />
     <DisplayName>Danyalgil Dynamic Island Terminal Bridge</DisplayName>
     <Description xml:space="preserve">Shows running VS Code terminals and interactive prompts in Danyalgil Dynamic Island.</Description>
     <Tags>terminal,dynamic island,macOS</Tags>

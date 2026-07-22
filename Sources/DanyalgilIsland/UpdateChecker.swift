@@ -6,7 +6,7 @@ import Security
 /// Updates are downloaded only over HTTPS, matched against the feed's SHA-256,
 /// validated as the same application, then atomically replace the current app.
 final class UpdateChecker {
-    static let fallbackVersion = "2.4.1"
+    static let fallbackVersion = "2.4.2"
 
     static var currentVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String

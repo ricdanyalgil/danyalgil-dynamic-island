@@ -22,7 +22,8 @@ let package = Package(
                 .product(name: "MediaRemoteAdapter", package: "mediaremote-adapter")
             ],
             path: "Sources/DanyalgilIsland",
-            resources: [.process("Resources")]
+            resources: [.process("Resources")],
+            swiftSettings: [.define("DEBUG", .when(configuration: .debug))]
         )
     ]
 )

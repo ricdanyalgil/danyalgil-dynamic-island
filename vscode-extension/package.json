@@ -2,7 +2,7 @@
   "name": "danyalgil-dynamic-island-terminal",
   "displayName": "Danyalgil Dynamic Island Terminal Bridge",
   "description": "Shows running VS Code terminals and interactive prompts in Danyalgil Dynamic Island.",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "publisher": "danyalgil",
   "engines": {
     "vscode": "^1.93.0"

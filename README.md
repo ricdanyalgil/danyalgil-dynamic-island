@@ -8,7 +8,7 @@
 
 [![macOS 14+](https://img.shields.io/badge/macOS-14%2B-0A84FF?logo=apple&logoColor=white)](https://www.apple.com/macos/)
 [![Swift 5.9](https://img.shields.io/badge/Swift-5.9-F05138?logo=swift&logoColor=white)](https://swift.org/)
-[![Version 2.4.1](https://img.shields.io/badge/version-2.4.1-8B5CF6)](../../releases/latest)
+[![Version 2.4.2](https://img.shields.io/badge/version-2.4.2-8B5CF6)](../../releases/latest)
 [![English + Portuguese](https://img.shields.io/badge/languages-EN%20%7C%20PT-22C55E)](#languages)
 [![MIT License](https://img.shields.io/badge/license-MIT-white)](LICENSE)
 
@@ -20,27 +20,38 @@
 
 ---
 
-## See it on a real Mac
+## VS Code integration, right from the island
 
 <p align="center">
-  <img src="docs/screenshots/media-on-mac.png" alt="Universal media controls in Danyalgil Dynamic Island" width="960">
+  <img src="docs/screenshots/vscode-terminal-integration.png" alt="Friendly VS Code terminal approval controls in Danyalgil Dynamic Island" width="980">
 </p>
+
+<p align="center">
+  <strong>Allow once, always allow, deny or type a custom answer without switching windows.</strong><br>
+  Project sessions stay identified, sensitive prompts stay in the terminal and ordinary build/test output is ignored.
+</p>
+
+## A cleaner control center
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/productivity-on-mac.png" alt="Pomodoro productivity center on macOS"></td>
-    <td width="50%"><img src="docs/screenshots/controls-on-mac.png" alt="Clean sound, brightness, Wi-Fi, Bluetooth, weather and clock controls"></td>
+    <td width="50%"><img src="docs/screenshots/productivity-center.png" alt="Pomodoro productivity center in Danyalgil Dynamic Island"></td>
+    <td width="50%"><img src="docs/screenshots/control-center.png" alt="Sound, brightness, Wi-Fi, Bluetooth, weather and clock controls"></td>
   </tr>
   <tr>
     <td align="center"><strong>Focus, tasks and stopwatch</strong></td>
-    <td align="center"><strong>Clean system controls</strong></td>
+    <td align="center"><strong>System controls at a glance</strong></td>
   </tr>
 </table>
 
+<p align="center">
+  <img src="docs/screenshots/meeting-notification.png" alt="Meeting reminder with a direct Join action" width="980">
+</p>
+
 <details>
-  <summary><strong>See the island at rest</strong></summary>
+  <summary><strong>See the complete Mac desktop</strong></summary>
   <br>
-  <img src="docs/screenshots/mac-desktop.png" alt="Danyalgil Dynamic Island in its compact state on macOS">
+  <img src="docs/screenshots/media-on-mac.png" alt="Universal media controls in Danyalgil Dynamic Island on macOS">
 </details>
 
 ## Why Danyalgil Dynamic Island?
@@ -62,28 +73,15 @@ Most notch utilities stop at decoration. Danyalgil Dynamic Island turns that spa
 | 🌙 **Silent mode** | Temporarily keeps messages and popups out of sight during focused work or meetings. |
 | ⚡ **Native and light** | Built with Swift and SwiftUI. No Electron, no browser runtime. |
 
-## What is new in 2.4.1
+## What is new in 2.4.2
 
-- Terminal prompts now decode spaces correctly, use friendly labels and reliably select “Always allow”.
-- New Automatic, Light and Dark appearance modes, selectable from the menu bar.
-- A roomier, cleaner dashboard with grouped navigation, section titles and adaptive cards.
-- The VS Code terminal section is always available and now includes a polished empty state.
-- Automatic background update checks, verified downloads, in-place installation and automatic relaunch.
-- The island remains anchored to the primary display when monitors or resolutions change.
-- Interactive terminal questions with choices and typed answers directly in the island.
-- Productivity tabs now stay on one clean line in both English and Portuguese.
-- Redesigned notification cards with clear hierarchy and actions.
-- 5-minute meeting reminders and a persistent Join action from T−2 until the event ends.
-- Conference-link detection for Google Meet, Zoom, Teams, Webex, Jitsi, Whereby and more.
-- Pomodoro, tasks and stopwatch in a dedicated productivity tab.
-- Camera and microphone activity indicators.
-- Guided WhatsApp, Slack and Telegram notification connections.
-- Notification snooze controls for 15 minutes, 1 hour and 12 hours.
-- Configurable hover delay: Instant, 1 second or 3 seconds.
-- A cleaner control center with correct Wi-Fi, Bluetooth, sound and brightness icons.
-- Full English and Portuguese interface with Automatic or manual language selection.
-- A reorganized menu bar with feature groups and persistent preferences.
-- Automatic launch at login, enabled by default and adjustable from the menu bar.
+- **Quieter terminal bridge:** npm lifecycle lines such as `package@version build` and `package@version test` are treated as output, never as choices.
+- **Reliable hover exit:** the island always collapses after the pointer leaves, including when the panel resized while opening.
+- **Terminal Bridge 1.0.6:** all open VS Code windows load the same current parser after installation.
+- **Friendly approvals:** clear labels for Allow once, Always allow, Deny and custom answers.
+- **Adaptive appearance:** Automatic, Light and Dark modes with clean semantic surfaces.
+- **Stable multi-monitor placement:** the island remains anchored to the primary display when monitors or resolutions change.
+- **Automatic updates:** background checks, verified downloads, in-place installation and relaunch.
 
 ## Installation
 
@@ -137,16 +135,17 @@ Choose **Automatic (macOS)** or select a language manually from ✨ → **Langua
 ## Terminal integration
 
 For automatic VS Code session and question integration, download
-`Danyalgil-Dynamic-Island-Terminal-Bridge-1.0.5.vsix` from the
+`Danyalgil-Dynamic-Island-Terminal-Bridge-1.0.6.vsix` from the
 [latest release](../../releases/latest), then install it with:
 
 ```bash
-code --install-extension Danyalgil-Dynamic-Island-Terminal-Bridge-1.0.5.vsix --force
+code --install-extension Danyalgil-Dynamic-Island-Terminal-Bridge-1.0.6.vsix --force
 ```
 
 Run **Developer: Restart Extension Host** once from the VS Code Command Palette.
 The bridge stays on `127.0.0.1`, never sends terminal content over the internet,
-and deliberately ignores password, passphrase, secret and token prompts.
+deliberately ignores password, passphrase, secret and token prompts, and filters
+ordinary lifecycle output such as npm build/test headers.
 
 Build tools and scripts can send a notification to the island through the local-only event server:
 

@@ -8,7 +8,7 @@
 
 [![macOS 14+](https://img.shields.io/badge/macOS-14%2B-0A84FF?logo=apple&logoColor=white)](https://www.apple.com/macos/)
 [![Swift 5.9](https://img.shields.io/badge/Swift-5.9-F05138?logo=swift&logoColor=white)](https://swift.org/)
-[![Version 2.2.1](https://img.shields.io/badge/version-2.2.1-8B5CF6)](../../releases/latest)
+[![Version 2.4.1](https://img.shields.io/badge/version-2.4.1-8B5CF6)](../../releases/latest)
 [![English + Portuguese](https://img.shields.io/badge/languages-EN%20%7C%20PT-22C55E)](#languages)
 [![MIT License](https://img.shields.io/badge/license-MIT-white)](LICENSE)
 
@@ -49,6 +49,8 @@ Most notch utilities stop at decoration. Danyalgil Dynamic Island turns that spa
 
 | Experience | What it does |
 |---|---|
+| 💻 **VS Code terminals** | Shows active project sessions and lets you answer terminal questions — including Allow once, Always allow, Deny and custom text — without leaving the island. |
+| 🌓 **Adaptive appearance** | Automatic, Light and Dark modes with semantic colors, cleaner cards and a notch-safe light theme. |
 | 🎵 **Universal media** | Artwork, track details, progress and playback controls for Apple Music, Spotify, browsers, YouTube and more. |
 | 📅 **Calendar & meetings** | Warns 5 minutes before an event and reveals a one-click **Join** action 2 minutes before Meet, Zoom, Teams, Webex and other online meetings. |
 | ✅ **Productivity center** | Pomodoro focus/break sessions, a persistent task list and a stopwatch. Running timers remain visible in the compact island. |
@@ -60,8 +62,15 @@ Most notch utilities stop at decoration. Danyalgil Dynamic Island turns that spa
 | 🌙 **Silent mode** | Temporarily keeps messages and popups out of sight during focused work or meetings. |
 | ⚡ **Native and light** | Built with Swift and SwiftUI. No Electron, no browser runtime. |
 
-## What is new in 2.2.1
+## What is new in 2.4.1
 
+- Terminal prompts now decode spaces correctly, use friendly labels and reliably select “Always allow”.
+- New Automatic, Light and Dark appearance modes, selectable from the menu bar.
+- A roomier, cleaner dashboard with grouped navigation, section titles and adaptive cards.
+- The VS Code terminal section is always available and now includes a polished empty state.
+- Automatic background update checks, verified downloads, in-place installation and automatic relaunch.
+- The island remains anchored to the primary display when monitors or resolutions change.
+- Interactive terminal questions with choices and typed answers directly in the island.
 - Productivity tabs now stay on one clean line in both English and Portuguese.
 - Redesigned notification cards with clear hierarchy and actions.
 - 5-minute meeting reminders and a persistent Join action from T−2 until the event ends.
@@ -82,7 +91,7 @@ Most notch utilities stop at decoration. Danyalgil Dynamic Island turns that spa
 2. Open the DMG and drag **Danyalgil Dynamic Island** into **Applications**.
 3. Right-click the app and choose **Open** on first launch.
 
-The current community build is ad-hoc signed but not Apple-notarized. If Gatekeeper blocks it, run:
+Release builds are signed with **Developer ID Application: Danyalgil & Danyalgil, Lda.**, notarized by Apple and distributed with a stapled notarization ticket. macOS should therefore open the app normally after it is copied to Applications. For troubleshooting an older download, right-click the app and choose **Open** or run:
 
 ```bash
 xattr -cr "/Applications/Danyalgil Dynamic Island.app"
@@ -111,6 +120,7 @@ The ✨ menu keeps advanced controls out of the main interface:
 - Pause notifications for 15 min, 1 h or 12 h.
 - Choose Instant, 1 s or 3 s hover-to-open delay.
 - Select Automatic, English or Português.
+- Choose Automatic, Light or Dark appearance.
 - Keep **Open at Login** enabled so the island is ready as soon as you sign in to your Mac.
 - Add custom application shortcuts.
 - Check for updates and open privacy settings.
@@ -126,11 +136,32 @@ Choose **Automatic (macOS)** or select a language manually from ✨ → **Langua
 
 ## Terminal integration
 
+For automatic VS Code session and question integration, download
+`Danyalgil-Dynamic-Island-Terminal-Bridge-1.0.3.vsix` from the
+[latest release](../../releases/latest), then install it with:
+
+```bash
+code --install-extension Danyalgil-Dynamic-Island-Terminal-Bridge-1.0.3.vsix --force
+```
+
+Run **Developer: Restart Extension Host** once from the VS Code Command Palette.
+The bridge stays on `127.0.0.1`, never sends terminal content over the internet,
+and deliberately ignores password, passphrase, secret and token prompts.
+
 Build tools and scripts can send a notification to the island through the local-only event server:
 
 ```bash
 curl "http://127.0.0.1:9876/notify?app=Terminal&title=Build%20complete&color=green"
 ```
+
+Terminal tools can also wait for a choice or a typed response directly in the island. The helper prints the answer to standard output, so the calling tool can continue without bringing VS Code to the foreground:
+
+```bash
+ANSWER=$(scripts/notch-notify --prompt "Deploy where?" "Staging" "Production")
+BRANCH=$(scripts/notch-notify --input "Branch name" "feature/my-change")
+```
+
+Use `--select` instead of `--prompt` when custom text should not be allowed. Integrations can also call `GET /prompt` directly with URL-encoded `title`, `options` (a JSON string array), `input`, `body`, and `placeholder` parameters. The request remains open until the question is answered or cancelled.
 
 ## Build from source
 

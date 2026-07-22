@@ -4,6 +4,16 @@ import UniformTypeIdentifiers
 /// Root view drawn inside the transparent panel.
 struct NotchContentView: View {
     @EnvironmentObject var vm: NotchViewModel
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var usesAdaptiveSurface: Bool {
+        vm.state == .expanded || vm.isShowingOverlay || !vm.hasNotch
+    }
+
+    private var islandSurface: Color {
+        guard usesAdaptiveSurface, colorScheme == .light else { return .black }
+        return Color(red: 0.965, green: 0.972, blue: 0.985)
+    }
 
     /// With a notch: notch shape (flared at the top). Without one: fully
     /// rounded pill, iPhone Dynamic Island style.
@@ -13,13 +23,13 @@ struct NotchContentView: View {
                 topRadius: vm.state == .expanded ? 16 : 9,
                 bottomRadius: vm.state == .expanded ? 38 : 16
             )
-            .fill(Color.black)
+            .fill(islandSurface)
         } else {
             RoundedRectangle(
                 cornerRadius: vm.state == .expanded ? 32 : vm.shapeSize.height / 2,
                 style: .continuous
             )
-            .fill(Color.black)
+            .fill(islandSurface)
         }
     }
 
@@ -28,14 +38,21 @@ struct NotchContentView: View {
             islandShape
             .frame(width: vm.shapeSize.width, height: vm.shapeSize.height)
             .shadow(
-                color: .black.opacity(vm.state == .expanded || vm.isShowingNotification || !vm.hasNotch ? 0.55 : 0),
-                radius: 20, y: 10
+                color: .black.opacity(usesAdaptiveSurface ? (colorScheme == .dark ? 0.55 : 0.18) : 0),
+                radius: 22, y: 10
             )
             .overlay(alignment: .top) {
-                if vm.state == .expanded {
-                    ExpandedView()
-                } else {
-                    ClosedWingsView()
+                ZStack(alignment: .top) {
+                    if vm.hasNotch && usesAdaptiveSurface && colorScheme == .light {
+                        Rectangle()
+                            .fill(Color.black)
+                            .frame(width: vm.notchSize.width, height: vm.notchSize.height + 1)
+                    }
+                    if vm.state == .expanded {
+                        ExpandedView()
+                    } else {
+                        ClosedWingsView()
+                    }
                 }
             }
             .onHover { hovering in
@@ -43,7 +60,7 @@ struct NotchContentView: View {
                     vm.cancelCollapse()
                     // Keep notification cards visible and clickable. The
                     // regular island still expands immediately on hover.
-                    if !vm.isShowingNotification {
+                    if !vm.isShowingOverlay {
                         vm.beginHoverExpansion()
                     }
                 } else {
@@ -57,6 +74,7 @@ struct NotchContentView: View {
         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: vm.state)
         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: vm.activity)
         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: vm.media)
+        .preferredColorScheme(vm.appAppearance.preferredColorScheme)
     }
 }
 
@@ -67,7 +85,10 @@ struct ClosedWingsView: View {
 
     @ViewBuilder
     var body: some View {
-        if case .notification(let notification) = vm.activity {
+        if let prompt = vm.terminalPrompt {
+            TerminalPromptCard(prompt: prompt)
+                .id(prompt.id)
+        } else if case .notification(let notification) = vm.activity {
             NotificationCard(notification: notification)
         } else if vm.hasNotch {
             // Content in the "wings" around the physical notch
@@ -94,7 +115,18 @@ struct ClosedWingsView: View {
     @ViewBuilder private var leftContent: some View {
         switch vm.activity {
         case .none:
-            if vm.productivityEnabled && vm.pomodoroRunning {
+            if let execution = vm.currentTerminalExecution {
+                HStack(spacing: 5) {
+                    Image(systemName: "terminal.fill")
+                        .foregroundStyle(.cyan)
+                    Text(execution.terminalName)
+                        .lineLimit(1)
+                }
+                .font(.system(size: 10.5, weight: .semibold))
+                .foregroundStyle(.white)
+                .padding(.leading, 9)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            } else if vm.productivityEnabled && vm.pomodoroRunning {
                 Label(L10n.text("Focus"), systemImage: "timer")
                     .font(.system(size: 10.5, weight: .semibold))
                     .foregroundStyle(.orange)
@@ -159,7 +191,20 @@ struct ClosedWingsView: View {
     @ViewBuilder private var rightContent: some View {
         switch vm.activity {
         case .none:
-            if vm.productivityEnabled && vm.pomodoroRunning {
+            if let execution = vm.currentTerminalExecution {
+                HStack(spacing: 5) {
+                    Text(execution.command)
+                        .lineLimit(1)
+                    if vm.terminalExecutions.count > 1 {
+                        Text("+\(vm.terminalExecutions.count - 1)")
+                            .foregroundStyle(.cyan)
+                    }
+                }
+                .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                .foregroundStyle(.white.opacity(0.85))
+                .padding(.leading, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else if vm.productivityEnabled && vm.pomodoroRunning {
                 Text(NotchViewModel.productivityTimeString(TimeInterval(vm.pomodoroRemaining)))
                     .font(.system(size: 11, weight: .bold, design: .monospaced))
                     .foregroundStyle(.white)
@@ -223,6 +268,147 @@ struct ClosedWingsView: View {
     }
 }
 
+/// An interactive terminal question. Choosing an option or submitting text
+/// sends the value back through the waiting local HTTP request.
+struct TerminalPromptCard: View {
+    @EnvironmentObject var vm: NotchViewModel
+    let prompt: TerminalPrompt
+    @State private var response = ""
+    @FocusState private var responseFieldFocused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "terminal.fill")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.cyan)
+                Text(prompt.appName.uppercased())
+                    .font(.system(size: 9.5, weight: .bold))
+                    .foregroundStyle(.cyan)
+                Spacer()
+                Button {
+                    vm.cancelTerminalPrompt()
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 14))
+                        .foregroundStyle(.gray)
+                }
+                .buttonStyle(.plain)
+                .help(L10n.text("Cancel terminal question"))
+            }
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(prompt.title)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Color.primary)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !prompt.body.isEmpty {
+                    Text(prompt.body)
+                        .font(.system(size: 11))
+                        .foregroundStyle(Color.secondary)
+                        .lineLimit(1)
+                }
+            }
+
+            if !prompt.options.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 7) {
+                        ForEach(prompt.options, id: \.self) { option in
+                            Button(friendlyOptionLabel(option)) {
+                                if isOtherOption(option) {
+                                    responseFieldFocused = true
+                                } else {
+                                    vm.answerTerminalPrompt(option)
+                                }
+                            }
+                            .buttonStyle(TerminalOptionButtonStyle())
+                        }
+                    }
+                }
+            }
+
+            if prompt.allowsTextEntry {
+                HStack(spacing: 8) {
+                    TextField(prompt.placeholder, text: $response)
+                        .focused($responseFieldFocused)
+                        .textFieldStyle(.plain)
+                        .font(.system(size: 12))
+                        .foregroundStyle(Color.primary)
+                        .padding(.horizontal, 10)
+                        .frame(height: 30)
+                        .background(
+                            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                .fill(Color.primary.opacity(0.07))
+                                .stroke(Color.primary.opacity(0.12), lineWidth: 1)
+                        )
+                        .onSubmit(submitResponse)
+
+                    Button(action: submitResponse) {
+                        Image(systemName: "arrow.up")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(.black)
+                            .frame(width: 30, height: 30)
+                            .background(Circle().fill(responseIsEmpty ? Color.gray : Color.cyan))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(responseIsEmpty)
+                }
+            }
+        }
+        .padding(.horizontal, 22)
+        .padding(.top, vm.hasNotch ? vm.notchSize.height + 8 : 14)
+        .padding(.bottom, 12)
+        .frame(width: vm.shapeSize.width, height: vm.shapeSize.height, alignment: .top)
+    }
+
+    private var responseIsEmpty: Bool {
+        response.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private func submitResponse() {
+        guard !responseIsEmpty else { return }
+        vm.answerTerminalPrompt(response)
+    }
+
+    private func isOtherOption(_ option: String) -> Bool {
+        let normalized = option.folding(
+            options: [.diacriticInsensitive, .caseInsensitive],
+            locale: .current
+        )
+        return normalized.hasPrefix("other") || normalized.hasPrefix("outro")
+    }
+
+    private func friendlyOptionLabel(_ option: String) -> String {
+        let normalized = option.folding(
+            options: [.diacriticInsensitive, .caseInsensitive],
+            locale: .current
+        ).trimmingCharacters(in: .whitespacesAndNewlines)
+
+        switch normalized {
+        case "yes": return L10n.text("Allow once")
+        case "yes, always", "yes always": return L10n.text("Always allow")
+        case "no": return L10n.text("Deny")
+        default:
+            if isOtherOption(option) { return L10n.text("Write another answer") }
+            return option.replacingOccurrences(of: "+", with: " ")
+        }
+    }
+}
+
+private struct TerminalOptionButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(Color.primary)
+            .padding(.horizontal, 11)
+            .frame(height: 28)
+            .background(
+                Capsule().fill(Color.cyan.opacity(configuration.isPressed ? 0.55 : 0.24))
+            )
+    }
+}
+
 /// A single, readable card below the notch. This follows the visual hierarchy
 /// of macOS notifications: source, title, details and an explicit action.
 struct NotificationCard: View {
@@ -249,17 +435,17 @@ struct NotificationCard: View {
                     TimelineView(.periodic(from: .now, by: 30)) { context in
                         Text(context.date, format: .dateTime.hour().minute())
                             .font(.system(size: 9.5, weight: .medium).monospacedDigit())
-                            .foregroundStyle(.gray)
+                            .foregroundStyle(Color.secondary)
                     }
                 }
                 Text(notification.title)
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.primary)
                     .lineLimit(1)
                 if !notification.body.isEmpty {
                     Text(notification.body)
                         .font(.system(size: 11))
-                        .foregroundStyle(.white.opacity(0.68))
+                        .foregroundStyle(Color.secondary)
                         .lineLimit(1)
                 }
             }
@@ -303,7 +489,7 @@ struct ArtworkView: View {
                     Color.gray.opacity(0.25)
                     Image(systemName: "music.note")
                         .font(.system(size: size * 0.42))
-                        .foregroundStyle(.white.opacity(0.7))
+                        .foregroundStyle(Color.primary.opacity(0.7))
                 }
             }
         }
@@ -372,14 +558,14 @@ struct BatteryIconView: View {
     private var fillColor: Color {
         if charging { return .green }
         if level <= 20 { return .red }
-        return .white
+        return .primary
     }
 
     var body: some View {
         HStack(spacing: 5) {
             ZStack(alignment: .leading) {
                 RoundedRectangle(cornerRadius: 3.5)
-                    .stroke(Color.white.opacity(0.5), lineWidth: 1)
+                    .stroke(Color.primary.opacity(0.45), lineWidth: 1)
                     .frame(width: 24, height: 11)
                 RoundedRectangle(cornerRadius: 2)
                     .fill(fillColor)
@@ -394,7 +580,7 @@ struct BatteryIconView: View {
             }
             Text("\(level)%")
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.85))
+                .foregroundStyle(Color.primary.opacity(0.82))
         }
     }
 }

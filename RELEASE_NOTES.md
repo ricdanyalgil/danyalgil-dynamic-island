@@ -1,9 +1,19 @@
-# Danyalgil Dynamic Island 2.2.1
+# Danyalgil Dynamic Island 2.4.1
 
-Version 2.2.1 turns the island into a complete native meeting, productivity and control center, with a final typography fix for the productivity tabs.
+Version 2.4.1 improves terminal questions with friendly text and reliable approval controls.
 
 ## Highlights
 
+- Signed with the Danyalgil & Danyalgil, Lda. Developer ID Application certificate.
+- Notarized and accepted by Apple, with tickets stapled to both the app and DMG.
+- Fixes “Always allow” by navigating the terminal selector and confirming with Enter.
+- Decodes spaces correctly instead of displaying `+` in terminal questions.
+- Automatic, Light and Dark modes with a persistent menu-bar preference.
+- Roomier dashboard with grouped navigation, clearer section titles and adaptive cards.
+- A permanent VS Code terminal tab with a polished empty state.
+- Checks for updates automatically, verifies the ZIP checksum and code signature, installs in place and relaunches itself.
+- Stays at the top-center of the primary monitor across extended-display and resolution changes.
+- Lets terminal integrations present options or a text field and receive the answer without returning to VS Code.
 - Keeps Foco, Tarefas and Cronômetro on one clean line in Portuguese.
 - New Pomodoro, task list and stopwatch productivity center.
 - Meeting reminder at T−5 and one-click Join action from T−2.
@@ -24,7 +34,7 @@ Download `DanyalgilDynamicIsland.dmg`, open it and drag the app into Application
 
 The island opens automatically when you sign in to your Mac. You can change this at any time from the menu bar.
 
-This community build is ad-hoc signed and is not yet Apple-notarized. If Gatekeeper blocks the first launch, right-click the app and choose Open, or run:
+This release is signed with the Danyalgil & Danyalgil, Lda. Developer ID, notarized by Apple and distributed with stapled tickets on both the app and DMG. If an older download is blocked, right-click the app and choose Open, or run:
 
 ```bash
 xattr -cr "/Applications/Danyalgil Dynamic Island.app"

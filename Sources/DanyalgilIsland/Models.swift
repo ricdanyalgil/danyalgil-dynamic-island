@@ -1,6 +1,22 @@
 import AppKit
 import SwiftUI
 
+// MARK: - Appearance
+
+enum AppAppearance: String, CaseIterable {
+    case automatic
+    case light
+    case dark
+
+    var preferredColorScheme: ColorScheme? {
+        switch self {
+        case .automatic: return nil
+        case .light: return .light
+        case .dark: return .dark
+        }
+    }
+}
+
 // MARK: - Media
 
 struct MediaInfo: Equatable {
@@ -56,6 +72,30 @@ struct AppNotification: Identifiable, Equatable {
     /// a video meeting). The persistent meeting button is handled separately.
     var actionURL: URL? = nil
     var actionTitle: String? = nil
+}
+
+/// A question sent by a terminal integration. The HTTP request stays open
+/// until the user chooses an option, enters a value, or cancels it.
+struct TerminalPrompt: Identifiable, Equatable {
+    let id = UUID()
+    var appName: String
+    var title: String
+    var body: String
+    var options: [String]
+    var allowsTextEntry: Bool
+    var placeholder: String
+}
+
+struct TerminalExecutionInfo: Identifiable, Equatable {
+    var id: String
+    var terminalName: String
+    var command: String
+    var startedAt: Date = Date()
+}
+
+enum TerminalExecutionEvent {
+    case started(TerminalExecutionInfo)
+    case ended(id: String, exitCode: Int?, shouldNotify: Bool)
 }
 
 // MARK: - HUD

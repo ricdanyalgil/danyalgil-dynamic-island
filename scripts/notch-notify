@@ -1,16 +1,68 @@
 #!/bin/bash
-# Sends a notification to the NotchFlow island.
+# Notifications and interactive questions for Danyalgil Dynamic Island.
 #
-# Usage:
-#   notch-notify "Title" ["Body"] ["AppName"] ["color"] ["SF Symbol icon"]
+# Notifications (backward compatible):
+#   notch-notify "Title" ["Body"] ["AppName"] ["color"] ["SF Symbol"]
 #
-# Examples:
-#   notch-notify "Build finished"
-#   notch-notify "Claude is done" "Refactor ready" "Claude Code" "orange" "sparkles"
-#   notch-notify "Deploy failed" "Error at step 3" "CI" "red" "xmark.octagon.fill"
-#
-# Install into a directory on your PATH:
-#   chmod +x notch-notify && sudo cp notch-notify /usr/local/bin/
+# Questions (the selected/typed response is printed to stdout):
+#   notch-notify --prompt "Environment?" "Development" "Production"
+#   notch-notify --select "Continue?" "Yes" "No"
+#   notch-notify --input "Branch name" "feature/my-change"
+
+urlencode() {
+  python3 -c "import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))" "$1"
+}
+
+prompt() {
+  local mode="$1"
+  local question="$2"
+  shift 2
+
+  if [ -z "$question" ]; then
+    echo "Usage: notch-notify $mode \"Question\" [\"Option\" ...]" >&2
+    return 2
+  fi
+
+  local options_json="[]"
+  local allow_input="false"
+  local placeholder="Type a response"
+
+  case "$mode" in
+    --prompt)
+      allow_input="true"
+      options_json=$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "$@")
+      ;;
+    --select)
+      if [ "$#" -eq 0 ]; then
+        echo "--select requires at least one option" >&2
+        return 2
+      fi
+      options_json=$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "$@")
+      ;;
+    --input)
+      allow_input="true"
+      [ "$#" -gt 0 ] && placeholder="$1"
+      ;;
+  esac
+
+  local response
+  response=$(curl -sS --get "http://127.0.0.1:9876/prompt" \
+    --data-urlencode "app=VS Code Terminal" \
+    --data-urlencode "title=$question" \
+    --data-urlencode "options=$options_json" \
+    --data-urlencode "input=$allow_input" \
+    --data-urlencode "placeholder=$placeholder") || return 1
+
+  [ -n "$response" ] || return 1
+  printf '%s\n' "$response"
+}
+
+case "${1:-}" in
+  --prompt|--select|--input)
+    prompt "$@"
+    exit $?
+    ;;
+esac
 
 TITLE="${1:-Task completed}"
 BODY="${2:-}"
@@ -18,8 +70,6 @@ APP="${3:-Terminal}"
 COLOR="${4:-orange}"
 ICON="${5:-terminal.fill}"
 
-urlencode() {
-  python3 -c "import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))" "$1"
-}
-
-curl -s --max-time 2 "http://127.0.0.1:9876/notify?title=$(urlencode "$TITLE")&body=$(urlencode "$BODY")&app=$(urlencode "$APP")&color=$(urlencode "$COLOR")&icon=$(urlencode "$ICON")" > /dev/null || true
+curl -s --max-time 2 \
+  "http://127.0.0.1:9876/notify?title=$(urlencode "$TITLE")&body=$(urlencode "$BODY")&app=$(urlencode "$APP")&color=$(urlencode "$COLOR")&icon=$(urlencode "$ICON")" \
+  > /dev/null || true

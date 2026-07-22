@@ -5,7 +5,7 @@ struct ExpandedView: View {
     @EnvironmentObject var vm: NotchViewModel
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 12) {
             header
             if vm.privacyIndicatorsEnabled && (vm.cameraInUse || vm.microphoneInUse) {
                 PrivacyActivityStrip()
@@ -13,6 +13,7 @@ struct ExpandedView: View {
             Group {
                 switch vm.expandedTab {
                 case .media: MediaCard()
+                case .terminal: TerminalExecutionsCard()
                 case .tray: TrayCard()
                 case .calendar: CalendarCard()
                 case .widgets: WidgetsCard()
@@ -21,21 +22,40 @@ struct ExpandedView: View {
             }
             .frame(maxHeight: .infinity)
         }
-        .padding(.horizontal, 26)
-        .padding(.top, vm.notchSize.height + 4)
-        .padding(.bottom, 14)
+        .padding(.horizontal, 24)
+        .padding(.top, vm.notchSize.height + 12)
+        .padding(.bottom, 18)
         .frame(width: vm.shapeSize.width, height: vm.shapeSize.height)
     }
 
     private var header: some View {
-        HStack(spacing: 12) {
-            tabButton(.media, symbol: "music.note")
-            tabButton(.calendar, symbol: "calendar")
-            tabButton(.widgets, symbol: "square.grid.2x2.fill")
-            if vm.productivityEnabled {
-                tabButton(.productivity, symbol: "checkmark.circle.fill")
+        HStack(spacing: 10) {
+            HStack(spacing: 3) {
+                tabButton(.media, symbol: "music.note")
+                tabButton(.terminal, symbol: "terminal.fill")
+                tabButton(.calendar, symbol: "calendar")
+                tabButton(.widgets, symbol: "square.grid.2x2.fill")
+                if vm.productivityEnabled {
+                    tabButton(.productivity, symbol: "checkmark.circle.fill")
+                }
+                tabButton(.tray, symbol: "tray.fill")
             }
-            tabButton(.tray, symbol: "tray.fill")
+            .padding(4)
+            .background(
+                Capsule(style: .continuous)
+                    .fill(Color.primary.opacity(0.055))
+                    .overlay(Capsule(style: .continuous).stroke(Color.primary.opacity(0.08), lineWidth: 1))
+            )
+
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(tabTint(vm.expandedTab))
+                    .frame(width: 6, height: 6)
+                Text(tabTitle(vm.expandedTab))
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundStyle(Color.primary.opacity(0.86))
+                    .lineLimit(1)
+            }
             Spacer()
             if let meeting = vm.joinableMeeting {
                 Button {
@@ -72,7 +92,7 @@ struct ExpandedView: View {
                         .foregroundStyle(.yellow)
                     Text(weather.display)
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.85))
+                        .foregroundStyle(Color.primary.opacity(0.82))
                 }
             }
             BatteryIconView(level: vm.batteryLevel, charging: vm.batteryCharging)
@@ -89,7 +109,7 @@ struct ExpandedView: View {
         } label: {
             Image(systemName: symbol)
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(vm.expandedTab == tab ? tint : .gray)
+                .foregroundStyle(vm.expandedTab == tab ? tint : Color.secondary)
                 .frame(width: 31, height: 24)
                 .background(
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
@@ -107,6 +127,7 @@ struct ExpandedView: View {
     private func tabTint(_ tab: ExpandedTab) -> Color {
         switch tab {
         case .media: return .pink
+        case .terminal: return .cyan
         case .calendar: return .red
         case .widgets: return .blue
         case .productivity: return .orange
@@ -117,11 +138,89 @@ struct ExpandedView: View {
     private func tabTitle(_ tab: ExpandedTab) -> String {
         switch tab {
         case .media: return L10n.text("Media")
+        case .terminal: return L10n.text("VS Code Terminals")
         case .calendar: return L10n.text("Calendar")
         case .widgets: return L10n.text("Controls")
         case .productivity: return L10n.text("Productivity")
         case .tray: return L10n.text("AirDrop Tray")
         }
+    }
+}
+
+struct TerminalExecutionsCard: View {
+    @EnvironmentObject var vm: NotchViewModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Label(L10n.text("Running terminals"), systemImage: "terminal.fill")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.cyan)
+                Spacer()
+                Text("\(vm.terminalExecutions.count)")
+                    .font(.system(size: 11, weight: .bold).monospacedDigit())
+                    .foregroundStyle(Color.primary.opacity(0.7))
+            }
+
+            if vm.terminalExecutions.isEmpty {
+                VStack(spacing: 8) {
+                    Image(systemName: "terminal")
+                        .font(.system(size: 24, weight: .medium))
+                        .foregroundStyle(.cyan)
+                    Text(L10n.text("No running terminals"))
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Color.primary)
+                    Text(L10n.text("VS Code sessions and questions will appear here."))
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(Color.secondary)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+
+            ForEach(vm.terminalExecutions.suffix(4)) { execution in
+                HStack(spacing: 10) {
+                    Circle()
+                        .fill(Color.cyan)
+                        .frame(width: 7, height: 7)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(execution.command)
+                            .font(.system(size: 11, weight: .medium, design: .monospaced))
+                            .foregroundStyle(Color.primary)
+                            .lineLimit(1)
+                        Text(execution.terminalName)
+                            .font(.system(size: 9.5))
+                            .foregroundStyle(Color.secondary)
+                    }
+                    Spacer()
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        Text(NotchViewModel.productivityTimeString(
+                            context.date.timeIntervalSince(execution.startedAt)
+                        ))
+                        .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(.cyan)
+                    }
+                }
+                .padding(.horizontal, 10)
+                .frame(height: 42)
+                .background(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(Color.primary.opacity(0.055))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .stroke(Color.primary.opacity(0.075), lineWidth: 1)
+                        )
+                )
+            }
+        }
+        .padding(12)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(Color.primary.opacity(0.035))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .stroke(Color.primary.opacity(0.08), lineWidth: 1)
+                )
+        )
     }
 }
 
@@ -136,7 +235,7 @@ struct PrivacyActivityStrip: View {
             }
             if vm.cameraInUse && vm.microphoneInUse {
                 Divider()
-                    .overlay(Color.white.opacity(0.15))
+                    .overlay(Color.primary.opacity(0.15))
                     .frame(height: 16)
             }
             if vm.microphoneInUse {
@@ -146,14 +245,14 @@ struct PrivacyActivityStrip: View {
             }
             Spacer(minLength: 0)
             Text(L10n.text("Privacy"))
-                .foregroundStyle(.gray)
+                .foregroundStyle(Color.secondary)
         }
         .font(.system(size: 10.5, weight: .semibold))
         .padding(.horizontal, 11)
         .frame(height: 28)
         .background(
             RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .fill(Color.white.opacity(0.07))
+                .fill(Color.primary.opacity(0.07))
         )
         .help(L10n.text("The app only detects device state; it never captures video or audio"))
     }
@@ -180,11 +279,11 @@ struct MediaCard: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(vm.media.title)
                             .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color.primary)
                             .lineLimit(1)
                         Text(vm.media.artist)
                             .font(.system(size: 12))
-                            .foregroundStyle(.gray)
+                            .foregroundStyle(Color.secondary)
                             .lineLimit(1)
                     }
 
@@ -201,19 +300,19 @@ struct MediaCard: View {
                         HStack(spacing: 8) {
                             Text(Self.timeString(elapsed))
                                 .font(.system(size: 10, weight: .medium).monospacedDigit())
-                                .foregroundStyle(.gray)
+                                .foregroundStyle(Color.secondary)
                             GeometryReader { geo in
                                 ZStack(alignment: .leading) {
-                                    Capsule().fill(Color.white.opacity(0.18))
+                                    Capsule().fill(Color.primary.opacity(0.15))
                                     Capsule()
-                                        .fill(Color.white.opacity(0.9))
+                                        .fill(Color.primary.opacity(0.86))
                                         .frame(width: max(geo.size.width * progress, 4))
                                 }
                             }
                             .frame(height: 4)
                             Text(Self.timeString(duration))
                                 .font(.system(size: 10, weight: .medium).monospacedDigit())
-                                .foregroundStyle(.gray)
+                                .foregroundStyle(Color.secondary)
                         }
                     }
                     .frame(height: 12)
@@ -238,7 +337,7 @@ struct MediaCard: View {
                     .frame(width: 48, height: 48)
                     Text(L10n.text("Nothing playing right now"))
                         .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.gray)
+                        .foregroundStyle(Color.secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -249,7 +348,7 @@ struct MediaCard: View {
             RoundedRectangle(cornerRadius: 15, style: .continuous)
                 .fill(
                     LinearGradient(
-                        colors: [Color.pink.opacity(0.1), Color.white.opacity(0.04)],
+                        colors: [Color.pink.opacity(0.11), Color.primary.opacity(0.035)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
@@ -265,7 +364,7 @@ struct MediaCard: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: size, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.primary)
                 .frame(width: 30, height: 30)
                 .contentShape(Rectangle())
         }
@@ -303,18 +402,18 @@ struct CalendarCard: View {
                     .foregroundStyle(title == L10n.text("Today") ? .red : .orange)
                 Text(title)
                     .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.9))
+                    .foregroundStyle(Color.primary.opacity(0.9))
                 if title == L10n.text("Today") {
                     Image(systemName: "arrow.up.forward.app")
                         .font(.system(size: 9))
-                        .foregroundStyle(.gray)
+                        .foregroundStyle(Color.secondary)
                 }
                 Spacer()
             }
             if events.isEmpty {
                 Text(L10n.text("No events"))
                     .font(.system(size: 10.5))
-                    .foregroundStyle(.gray)
+                    .foregroundStyle(Color.secondary)
                     .padding(.top, 2)
             } else {
                 ScrollView(.vertical, showsIndicators: false) {
@@ -327,13 +426,13 @@ struct CalendarCard: View {
                                 VStack(alignment: .leading, spacing: 0) {
                                     Text(event.title)
                                         .font(.system(size: 11, weight: .semibold))
-                                        .foregroundStyle(.white)
+                                        .foregroundStyle(Color.primary)
                                         .lineLimit(1)
                                     Text(event.isAllDay
                                          ? L10n.text("All day")
                                          : "\(Self.timeFormatter.string(from: event.start)) – \(Self.timeFormatter.string(from: event.end))")
                                         .font(.system(size: 9.5))
-                                        .foregroundStyle(.gray)
+                                        .foregroundStyle(Color.secondary)
                                 }
                                 Spacer(minLength: 0)
                                 if vm.isMeetingReady(event) {
@@ -359,10 +458,10 @@ struct CalendarCard: View {
         .frame(maxWidth: .infinity)
         .background(
             RoundedRectangle(cornerRadius: 13, style: .continuous)
-                .fill(Color.white.opacity(0.055))
+                .fill(Color.primary.opacity(0.05))
                 .overlay(
                     RoundedRectangle(cornerRadius: 13, style: .continuous)
-                        .stroke(Color.white.opacity(0.075), lineWidth: 1)
+                        .stroke(Color.primary.opacity(0.08), lineWidth: 1)
                 )
         )
     }
@@ -422,7 +521,7 @@ struct ProductivityCard: View {
                                 .layoutPriority(1)
                         }
                             .font(.system(size: 10.5, weight: .semibold))
-                            .foregroundStyle(section == item ? .white : .gray)
+                            .foregroundStyle(section == item ? Color.primary : Color.secondary)
                             .symbolRenderingMode(.monochrome)
                             .frame(maxWidth: .infinity, minHeight: 31)
                             .background(
@@ -430,14 +529,14 @@ struct ProductivityCard: View {
                                     .fill(
                                         section == item
                                             ? item.tint.opacity(0.3)
-                                            : Color.white.opacity(0.055)
+                                            : Color.primary.opacity(0.05)
                                     )
                                     .overlay(
                                         RoundedRectangle(cornerRadius: 9, style: .continuous)
                                             .stroke(
                                                 section == item
                                                     ? item.tint.opacity(0.55)
-                                                    : Color.white.opacity(0.075),
+                                                    : Color.primary.opacity(0.08),
                                                 lineWidth: 1
                                             )
                                     )
@@ -460,7 +559,7 @@ struct ProductivityCard: View {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .fill(
                         LinearGradient(
-                            colors: [section.tint.opacity(0.12), Color.white.opacity(0.045)],
+                            colors: [section.tint.opacity(0.12), Color.primary.opacity(0.035)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
@@ -477,7 +576,7 @@ struct ProductivityCard: View {
         HStack(spacing: 24) {
             ZStack {
                 Circle()
-                    .stroke(Color.white.opacity(0.1), lineWidth: 7)
+                    .stroke(Color.primary.opacity(0.1), lineWidth: 7)
                 Circle()
                     .trim(from: 0, to: focusProgress)
                     .stroke(
@@ -488,7 +587,7 @@ struct ProductivityCard: View {
                 VStack(spacing: 1) {
                     Text(NotchViewModel.productivityTimeString(TimeInterval(vm.pomodoroRemaining)))
                         .font(.system(size: 18, weight: .bold, design: .rounded).monospacedDigit())
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.primary)
                     Text(L10n.text(vm.pomodoroIsBreak ? "Break" : "Focus"))
                         .font(.system(size: 9.5, weight: .semibold))
                         .foregroundStyle(vm.pomodoroIsBreak ? .purple : .orange)
@@ -500,10 +599,10 @@ struct ProductivityCard: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(L10n.text("Pomodoro"))
                         .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.primary)
                     Text(L10n.text("Protect your focus, one session at a time."))
                         .font(.system(size: 9.5))
-                        .foregroundStyle(.gray)
+                        .foregroundStyle(Color.secondary)
                 }
                 HStack(spacing: 8) {
                     modeButton(L10n.text("25 min Focus"), selected: !vm.pomodoroIsBreak) {
@@ -539,7 +638,11 @@ struct ProductivityCard: View {
                     .frame(height: 28)
                     .background(
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(Color.white.opacity(0.09))
+                            .fill(Color.primary.opacity(0.075))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .stroke(Color.primary.opacity(0.09), lineWidth: 1)
+                            )
                     )
                     .onSubmit(addTask)
                 Button(action: addTask) {
@@ -559,7 +662,7 @@ struct ProductivityCard: View {
                     Text(L10n.text("Your tasks will appear here"))
                         .font(.system(size: 11))
                 }
-                .foregroundStyle(.gray)
+                .foregroundStyle(Color.secondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView(.vertical, showsIndicators: false) {
@@ -573,7 +676,7 @@ struct ProductivityCard: View {
                                 .buttonStyle(.plain)
                                 Text(task.title)
                                     .font(.system(size: 11.5, weight: .medium))
-                                    .foregroundStyle(task.isCompleted ? .gray : .white)
+                                    .foregroundStyle(task.isCompleted ? Color.secondary : Color.primary)
                                     .strikethrough(task.isCompleted)
                                     .lineLimit(1)
                                 Spacer()
@@ -588,7 +691,7 @@ struct ProductivityCard: View {
                             .frame(height: 28)
                             .background(
                                 RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                    .fill(Color.white.opacity(0.06))
+                                    .fill(Color.primary.opacity(0.055))
                             )
                         }
                     }
@@ -601,14 +704,14 @@ struct ProductivityCard: View {
         VStack(spacing: 14) {
             Text(L10n.text("Track time without distractions"))
                 .font(.system(size: 10.5, weight: .medium))
-                .foregroundStyle(.gray)
+                .foregroundStyle(Color.secondary)
             HStack(spacing: 9) {
                 Image(systemName: "stopwatch.fill")
                     .font(.system(size: 22, weight: .semibold))
                     .foregroundStyle(.cyan)
                 Text(NotchViewModel.productivityTimeString(vm.stopwatchElapsed, includesHours: true))
                     .font(.system(size: 30, weight: .bold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.primary)
             }
             HStack(spacing: 10) {
                 actionButton(
@@ -638,11 +741,11 @@ struct ProductivityCard: View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(selected ? .white : .gray)
+                .foregroundStyle(selected ? Color.primary : Color.secondary)
                 .padding(.horizontal, 9)
                 .frame(height: 25)
                 .background(
-                    Capsule().fill(selected ? Color.white.opacity(0.16) : Color.white.opacity(0.05))
+                    Capsule().fill(selected ? Color.primary.opacity(0.14) : Color.primary.opacity(0.045))
                 )
         }
         .buttonStyle(.plain)
@@ -689,6 +792,7 @@ struct WidgetsCard: View {
                     set: { vm.setBrightness($0) }
                 ))
             }
+            quickActionsRow
             if !vm.launcherApps.isEmpty {
                 launcherRow
             }
@@ -697,10 +801,16 @@ struct WidgetsCard: View {
 
     private func widgetBackground(_ tint: Color) -> some View {
         RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .fill(Color.white.opacity(0.065))
+            .fill(
+                LinearGradient(
+                    colors: [tint.opacity(0.1), Color.primary.opacity(0.045)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            )
             .overlay(
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .stroke(Color.white.opacity(0.075), lineWidth: 1)
+                    .stroke(tint.opacity(0.14), lineWidth: 1)
             )
     }
 
@@ -709,10 +819,10 @@ struct WidgetsCard: View {
             VStack(spacing: 1) {
                 Text(context.date, format: .dateTime.hour().minute())
                     .font(.system(size: 19, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.primary)
                 Text(context.date, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated))
                     .font(.system(size: 9.5))
-                    .foregroundStyle(.white.opacity(0.5))
+                    .foregroundStyle(Color.secondary)
             }
             .frame(maxWidth: .infinity, minHeight: 52)
             .background(widgetBackground(.purple))
@@ -728,11 +838,11 @@ struct WidgetsCard: View {
                         .foregroundStyle(.yellow)
                     Text(weather.display)
                         .font(.system(size: 16, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.primary)
                 }
                 Text(weather.city.isEmpty ? L10n.text("Weather") : weather.city)
                     .font(.system(size: 9.5))
-                    .foregroundStyle(.white.opacity(0.5))
+                    .foregroundStyle(Color.secondary)
                     .lineLimit(1)
             } else {
                 ProgressView()
@@ -753,7 +863,7 @@ struct WidgetsCard: View {
                     .foregroundStyle(vm.wifiOn ? .blue : .gray)
                 Text(vm.wifiName ?? L10n.text(vm.wifiOn ? "Wi-Fi on" : "Wi-Fi off"))
                     .font(.system(size: 9.5))
-                    .foregroundStyle(.white.opacity(0.5))
+                    .foregroundStyle(Color.secondary)
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity, minHeight: 52)
@@ -775,7 +885,7 @@ struct WidgetsCard: View {
                     .foregroundStyle(vm.bluetoothOn ? .cyan : .gray)
                 Text(L10n.text(vm.bluetoothOn ? "Bluetooth on" : "Bluetooth off"))
                     .font(.system(size: 9.5))
-                    .foregroundStyle(.white.opacity(0.5))
+                    .foregroundStyle(Color.secondary)
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity, minHeight: 52)
@@ -796,11 +906,11 @@ struct WidgetsCard: View {
                 HStack {
                     Text(title)
                         .font(.system(size: 9.5, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.8))
+                        .foregroundStyle(Color.primary.opacity(0.8))
                     Spacer()
                     Text("\(Int(value.wrappedValue * 100))%")
                         .font(.system(size: 9, weight: .medium).monospacedDigit())
-                        .foregroundStyle(.gray)
+                        .foregroundStyle(Color.secondary)
                 }
                 Slider(value: value, in: 0...1)
                     .controlSize(.mini)
@@ -810,6 +920,45 @@ struct WidgetsCard: View {
         .padding(.horizontal, 9)
         .frame(maxWidth: .infinity, minHeight: 42)
         .background(widgetBackground(tint))
+    }
+
+    private var quickActionsRow: some View {
+        HStack(spacing: 8) {
+            Label(L10n.text("Quick actions"), systemImage: "sparkles")
+                .font(.system(size: 10.5, weight: .semibold))
+                .foregroundStyle(Color.secondary)
+            Spacer(minLength: 8)
+            quickAction(L10n.text("Finder"), symbol: "folder.fill", tint: .blue) {
+                NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Library/CoreServices/Finder.app"))
+            }
+            quickAction(L10n.text("Calendar"), symbol: "calendar", tint: .red) {
+                vm.openCalendarApp()
+            }
+            quickAction(L10n.text("Terminal"), symbol: "terminal.fill", tint: .cyan) {
+                withAnimation(.easeInOut(duration: 0.18)) { vm.expandedTab = .terminal }
+            }
+        }
+        .padding(.horizontal, 10)
+        .frame(height: 38)
+        .background(widgetBackground(.blue))
+    }
+
+    private func quickAction(
+        _ title: String,
+        symbol: String,
+        tint: Color,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(Color.primary.opacity(0.84))
+                .padding(.horizontal, 9)
+                .frame(height: 26)
+                .background(Capsule().fill(tint.opacity(0.13)))
+                .overlay(Capsule().stroke(tint.opacity(0.18), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
     }
 
     private var launcherRow: some View {
@@ -835,7 +984,11 @@ struct WidgetsCard: View {
         .padding(.horizontal, 8)
         .background(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(Color.white.opacity(0.05))
+                .fill(Color.primary.opacity(0.045))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .stroke(Color.primary.opacity(0.07), lineWidth: 1)
+                )
         )
         .frame(height: 30)
     }
@@ -874,7 +1027,7 @@ struct TrayCard: View {
                                     .frame(width: 36, height: 36)
                                 Text(file.name)
                                     .font(.system(size: 10))
-                                    .foregroundStyle(.white.opacity(0.85))
+                                    .foregroundStyle(Color.primary.opacity(0.85))
                                     .lineLimit(1)
                                     .frame(width: 62)
                             }
@@ -907,8 +1060,8 @@ struct TrayCard: View {
                             .font(.system(size: 11, weight: .medium))
                             .padding(.horizontal, 10)
                             .padding(.vertical, 5)
-                            .background(Capsule().fill(Color.white.opacity(0.15)))
-                            .foregroundStyle(.white)
+                            .background(Capsule().fill(Color.primary.opacity(0.11)))
+                            .foregroundStyle(Color.primary)
                     }
                     .buttonStyle(.plain)
                 }

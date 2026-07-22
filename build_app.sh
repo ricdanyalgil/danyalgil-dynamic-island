@@ -6,6 +6,17 @@ cd "$(dirname "$0")"
 NAME="DanyalgilIsland"
 APP="Danyalgil Dynamic Island.app"
 BIN=".build/release/$NAME"
+ENTITLEMENTS="DanyalgilIsland.entitlements"
+NOTARY_PROFILE="${NOTARY_PROFILE:-}"
+
+# Prefer the company's Developer ID certificate. CI or release machines can
+# override this with SIGNING_IDENTITY. Local development still has an ad-hoc
+# fallback when no Developer ID Application identity is installed.
+SIGNING_IDENTITY="${SIGNING_IDENTITY:-}"
+if [ -z "$SIGNING_IDENTITY" ]; then
+  SIGNING_IDENTITY=$(security find-identity -v -p codesigning 2>/dev/null \
+    | awk -F '"' '/Developer ID Application:/ { print $2; exit }')
+fi
 
 echo "▸ Building (release)…"
 swift build -c release
@@ -85,12 +96,36 @@ else
   echo "⚠️  libMediaRemoteAdapter.dylib not found — browser media will not work."
 fi
 
-echo "▸ Removing quarantine and signing (ad-hoc)…"
+echo "▸ Removing quarantine and signing…"
 xattr -cr "$APP" 2>/dev/null || true
-codesign --force --deep --sign - "$APP"
+if [ -n "$SIGNING_IDENTITY" ]; then
+  echo "  Developer ID: $SIGNING_IDENTITY"
+  if [ -d "$APP/Contents/Frameworks/MediaRemoteAdapter.framework" ]; then
+    codesign --force --options runtime --timestamp \
+      --sign "$SIGNING_IDENTITY" \
+      "$APP/Contents/Frameworks/MediaRemoteAdapter.framework"
+  fi
+  codesign --force --options runtime --timestamp \
+    --entitlements "$ENTITLEMENTS" \
+    --sign "$SIGNING_IDENTITY" "$APP"
+else
+  echo "  ⚠️  Developer ID Application not found; using ad-hoc signature."
+  codesign --force --deep --sign - "$APP"
+fi
+codesign --verify --deep --strict --verbose=2 "$APP"
 
 echo "▸ Generating zip for sharing…"
 ditto -c -k --keepParent --norsrc --noextattr "$APP" "DanyalgilDynamicIsland-instalador.zip"
+if [ -n "$NOTARY_PROFILE" ]; then
+  echo "▸ Submitting app to Apple Notary Service…"
+  xcrun notarytool submit "DanyalgilDynamicIsland-instalador.zip" \
+    --keychain-profile "$NOTARY_PROFILE" --wait
+  xcrun stapler staple "$APP"
+  xcrun stapler validate "$APP"
+  codesign --verify --deep --strict --verbose=2 "$APP"
+  # Recreate the public ZIP so it contains the stapled application.
+  ditto -c -k --keepParent --norsrc --noextattr "$APP" "DanyalgilDynamicIsland-instalador.zip"
+fi
 
 echo "▸ Creating DMG installer (drag & drop)…"
 rm -f "DanyalgilDynamicIsland.dmg"
@@ -99,6 +134,38 @@ cp -R "$APP" "$DMGDIR/"
 ln -s /Applications "$DMGDIR/Applications"
 hdiutil create -volname "Danyalgil Dynamic Island" -srcfolder "$DMGDIR" -ov -format UDZO "DanyalgilDynamicIsland.dmg" >/dev/null
 rm -rf "$DMGDIR"
+if [ -n "$SIGNING_IDENTITY" ]; then
+  echo "▸ Signing DMG with Developer ID…"
+  codesign --force --timestamp --sign "$SIGNING_IDENTITY" "DanyalgilDynamicIsland.dmg"
+  codesign --verify --verbose=2 "DanyalgilDynamicIsland.dmg"
+fi
+if [ -n "$NOTARY_PROFILE" ]; then
+  echo "▸ Submitting DMG to Apple Notary Service…"
+  xcrun notarytool submit "DanyalgilDynamicIsland.dmg" \
+    --keychain-profile "$NOTARY_PROFILE" --wait
+  xcrun stapler staple "DanyalgilDynamicIsland.dmg"
+  xcrun stapler validate "DanyalgilDynamicIsland.dmg"
+  codesign --verify --verbose=2 "DanyalgilDynamicIsland.dmg"
+fi
+
+# --- Update feed + release checksums ---
+# Keep these generated from the exact ZIP/DMG that will be published. The app
+# refuses automatic installation when the feed checksum does not match.
+APP_VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Info.plist)
+ZIP_SHA=$(shasum -a 256 "DanyalgilDynamicIsland-instalador.zip" | awk '{print $1}')
+DMG_SHA=$(shasum -a 256 "DanyalgilDynamicIsland.dmg" | awk '{print $1}')
+printf '%s  %s\n%s  %s\n' \
+  "$DMG_SHA" "DanyalgilDynamicIsland.dmg" \
+  "$ZIP_SHA" "DanyalgilDynamicIsland-instalador.zip" \
+  > CHECKSUMS.txt
+VSIX=$(find . -maxdepth 1 -name 'Danyalgil-Dynamic-Island-Terminal-Bridge-*.vsix' -print | sort -V | tail -n 1)
+if [ -n "$VSIX" ]; then
+  VSIX_SHA=$(shasum -a 256 "$VSIX" | awk '{print $1}')
+  printf '%s  %s\n' "$VSIX_SHA" "${VSIX#./}" >> CHECKSUMS.txt
+fi
+printf '{\n  "version": "%s",\n  "url": "https://github.com/ricdanyalgil/danyalgil-dynamic-island/releases/download/v%s/DanyalgilDynamicIsland-instalador.zip",\n  "sha256": "%s"\n}\n' \
+  "$APP_VERSION" "$APP_VERSION" "$ZIP_SHA" \
+  > version.json
 
 echo ""
 echo "✅ Done! To install:"
@@ -106,6 +173,14 @@ echo "   rm -rf \"/Applications/Danyalgil Dynamic Island.app\" && mv \"Danyalgil
 echo "   open \"/Applications/Danyalgil Dynamic Island.app\""
 echo ""
 echo "To share with someone else: send DanyalgilDynamicIsland-instalador.zip (see the README)."
+if [ -n "$SIGNING_IDENTITY" ]; then
+  echo "Developer ID signature: $SIGNING_IDENTITY"
+  if [ -n "$NOTARY_PROFILE" ]; then
+    echo "Apple notarization: accepted and stapled with profile $NOTARY_PROFILE"
+  else
+    echo "Notarization: set NOTARY_PROFILE to a notarytool Keychain profile."
+  fi
+fi
 echo ""
 echo "⚠️  IMPORTANT: after rebuilding, macOS 'forgets' the permissions."
 echo "   Remove and re-add the app under Full Disk Access."

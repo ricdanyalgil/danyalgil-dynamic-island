@@ -2,24 +2,33 @@ import Foundation
 import Network
 import SwiftUI
 
-/// Tiny local HTTP server (127.0.0.1:9876) that receives events from
-/// scripts and terminal tools — Claude Code, VSCode, Antigravity, etc.
+/// Tiny local HTTP server (127.0.0.1:9876) for terminal integrations.
 ///
-/// Example:
-///   curl "http://127.0.0.1:9876/notify?app=Claude&title=Terminou&body=Tarefa%20conclu%C3%ADda&color=orange&icon=terminal.fill"
+/// `/notify` remains fire-and-forget. `/prompt` keeps the HTTP request open
+/// and writes the option/text selected in the island back to the terminal.
 final class EventServer {
+    typealias PromptCompletion = (String?) -> Void
+
     private var listener: NWListener?
-    private let handler: (AppNotification) -> Void
+    private let notificationHandler: (AppNotification) -> Void
+    private let promptHandler: (TerminalPrompt, @escaping PromptCompletion) -> Void
+    private let terminalHandler: (TerminalExecutionEvent) -> Void
     private let port: UInt16
 
-    init(port: UInt16 = 9876, handler: @escaping (AppNotification) -> Void) {
+    init(
+        port: UInt16 = 9876,
+        notificationHandler: @escaping (AppNotification) -> Void,
+        promptHandler: @escaping (TerminalPrompt, @escaping PromptCompletion) -> Void,
+        terminalHandler: @escaping (TerminalExecutionEvent) -> Void
+    ) {
         self.port = port
-        self.handler = handler
+        self.notificationHandler = notificationHandler
+        self.promptHandler = promptHandler
+        self.terminalHandler = terminalHandler
     }
 
     func start() {
         let params = NWParameters.tcp
-        // Only accept local connections
         params.requiredLocalEndpoint = NWEndpoint.hostPort(
             host: NWEndpoint.Host("127.0.0.1"),
             port: NWEndpoint.Port(rawValue: port)!
@@ -27,7 +36,7 @@ final class EventServer {
         do {
             listener = try NWListener(using: params)
         } catch {
-            NSLog("TDC Dynamic Island: could not open port \(port): \(error)")
+            NSLog("Danyalgil Dynamic Island: could not open port \(port): \(error)")
             return
         }
 
@@ -44,57 +53,144 @@ final class EventServer {
                 connection.cancel()
                 return
             }
-            if let data, let request = String(data: data, encoding: .utf8) {
-                self.process(request)
+            guard let data, let request = String(data: data, encoding: .utf8) else {
+                self.sendResponse(status: "400 Bad Request", body: "invalid request", on: connection)
+                return
             }
-            let response = "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"
-            connection.send(content: response.data(using: .utf8), completion: .contentProcessed { _ in
-                connection.cancel()
-            })
+            self.process(request, connection: connection)
         }
     }
 
-    private func process(_ request: String) {
-        // First line: "GET /notify?title=...&body=... HTTP/1.1"
-        guard let firstLine = request.components(separatedBy: "\r\n").first else { return }
+    private func process(_ request: String, connection: NWConnection) {
+        guard let firstLine = request.components(separatedBy: "\r\n").first else {
+            sendResponse(status: "400 Bad Request", body: "invalid request", on: connection)
+            return
+        }
         let parts = firstLine.components(separatedBy: " ")
-        guard parts.count >= 2 else { return }
+        guard parts.count >= 2 else {
+            sendResponse(status: "400 Bad Request", body: "invalid request", on: connection)
+            return
+        }
+
         let target = parts[1]
-        guard target.hasPrefix("/notify") else { return }
+        let path = target.components(separatedBy: "?").first ?? target
+        let params = queryParameters(from: target)
 
-        var params: [String: String] = [:]
-        if let queryStart = target.firstIndex(of: "?") {
-            let query = target[target.index(after: queryStart)...]
-            for pair in query.components(separatedBy: "&") {
-                let kv = pair.components(separatedBy: "=")
-                guard kv.count == 2 else { continue }
-                let value = kv[1]
-                    .replacingOccurrences(of: "+", with: " ")
-                    .removingPercentEncoding ?? kv[1]
-                params[kv[0]] = value
+        switch path {
+        case "/notify":
+            let notif = AppNotification(
+                appName: params["app"] ?? "Terminal",
+                title: params["title"] ?? L10n.text("Task completed"),
+                body: params["body"] ?? "",
+                symbol: params["icon"] ?? "terminal.fill",
+                tint: tint(named: params["color"])
+            )
+            DispatchQueue.main.async { [weak self] in
+                self?.notificationHandler(notif)
             }
-        }
+            sendResponse(status: "200 OK", body: "ok", on: connection)
 
-        let tint: Color
-        switch params["color"]?.lowercased() {
-        case "green": tint = .green
-        case "red": tint = .red
-        case "blue": tint = .blue
-        case "purple": tint = .purple
-        case "yellow": tint = .yellow
-        case "pink": tint = .pink
-        default: tint = .orange
-        }
+        case "/prompt":
+            guard let title = params["title"], !title.isEmpty else {
+                sendResponse(status: "400 Bad Request", body: "title is required", on: connection)
+                return
+            }
+            let options = decodedOptions(params["options"])
+            let explicitlyAllowsText = ["1", "true", "yes"].contains(params["input"]?.lowercased() ?? "")
+            let prompt = TerminalPrompt(
+                appName: params["app"] ?? "VS Code Terminal",
+                title: title,
+                body: params["body"] ?? "",
+                options: options,
+                allowsTextEntry: explicitlyAllowsText || options.isEmpty,
+                placeholder: params["placeholder"] ?? L10n.text("Type a response")
+            )
+            DispatchQueue.main.async { [weak self] in
+                self?.promptHandler(prompt) { [weak self] answer in
+                    guard let self else {
+                        connection.cancel()
+                        return
+                    }
+                    if let answer {
+                        self.sendResponse(status: "200 OK", body: answer, on: connection)
+                    } else {
+                        self.sendResponse(status: "204 No Content", body: "", on: connection)
+                    }
+                }
+            }
 
-        let notif = AppNotification(
-            appName: params["app"] ?? "Terminal",
-            title: params["title"] ?? L10n.text("Task completed"),
-            body: params["body"] ?? "",
-            symbol: params["icon"] ?? "terminal.fill",
-            tint: tint
+        case "/terminal/start":
+            guard let id = params["id"], !id.isEmpty else {
+                sendResponse(status: "400 Bad Request", body: "id is required", on: connection)
+                return
+            }
+            let execution = TerminalExecutionInfo(
+                id: id,
+                terminalName: params["terminal"] ?? "VS Code",
+                command: String((params["command"] ?? L10n.text("Terminal command")).prefix(180))
+            )
+            DispatchQueue.main.async { [weak self] in
+                self?.terminalHandler(.started(execution))
+            }
+            sendResponse(status: "200 OK", body: "ok", on: connection)
+
+        case "/terminal/end":
+            guard let id = params["id"], !id.isEmpty else {
+                sendResponse(status: "400 Bad Request", body: "id is required", on: connection)
+                return
+            }
+            let exitCode = params["exitCode"].flatMap(Int.init)
+            let shouldNotify = !["0", "false", "no"].contains(params["notify"]?.lowercased() ?? "")
+            DispatchQueue.main.async { [weak self] in
+                self?.terminalHandler(.ended(id: id, exitCode: exitCode, shouldNotify: shouldNotify))
+            }
+            sendResponse(status: "200 OK", body: "ok", on: connection)
+
+        default:
+            sendResponse(status: "404 Not Found", body: "not found", on: connection)
+        }
+    }
+
+    private func queryParameters(from target: String) -> [String: String] {
+        // URLSearchParams uses application/x-www-form-urlencoded semantics,
+        // where `+` means a space. URLComponents deliberately leaves `+`
+        // untouched, so normalize it without affecting a literal `%2B`.
+        let formEncodedTarget = target.replacingOccurrences(of: "+", with: "%20")
+        guard let components = URLComponents(string: "http://127.0.0.1\(formEncodedTarget)") else { return [:] }
+        return Dictionary(
+            components.queryItems?.compactMap { item in
+                item.value.map { (item.name, $0) }
+            } ?? [],
+            uniquingKeysWith: { _, newest in newest }
         )
-        DispatchQueue.main.async { [weak self] in
-            self?.handler(notif)
+    }
+
+    private func decodedOptions(_ encoded: String?) -> [String] {
+        guard let encoded, let data = encoded.data(using: .utf8),
+              let options = try? JSONDecoder().decode([String].self, from: data)
+        else { return [] }
+        return options.filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    }
+
+    private func tint(named name: String?) -> Color {
+        switch name?.lowercased() {
+        case "green": return .green
+        case "red": return .red
+        case "blue": return .blue
+        case "purple": return .purple
+        case "yellow": return .yellow
+        case "pink": return .pink
+        default: return .orange
         }
+    }
+
+    private func sendResponse(status: String, body: String, on connection: NWConnection) {
+        let bodyData = body.data(using: .utf8) ?? Data()
+        let header = "HTTP/1.1 \(status)\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: \(bodyData.count)\r\nConnection: close\r\n\r\n"
+        var response = header.data(using: .utf8) ?? Data()
+        response.append(bodyData)
+        connection.send(content: response, completion: .contentProcessed { _ in
+            connection.cancel()
+        })
     }
 }

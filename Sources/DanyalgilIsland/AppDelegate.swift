@@ -48,8 +48,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             Task { @MainActor in
                 guard let self else { return }
                 self.viewModel.refreshScreenMetrics()
-                self.windowController.repositionOnScreen()
-                self.windowController.resize(to: self.viewModel.desiredWindowSize())
+                // Display changes must snap to the primary display's current
+                // top/center. Animating from coordinates belonging to a
+                // disconnected/lower-resolution display causes a visible jump.
+                self.windowController.resize(
+                    to: self.viewModel.desiredWindowSize(),
+                    animated: false
+                )
             }
         }
     }
@@ -60,6 +65,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func configureScreenshotModeIfNeeded() {
         guard let mode = ProcessInfo.processInfo.environment["DANYALGIL_SCREENSHOT_MODE"] else { return }
         viewModel.documentationMode = true
+        if let requestedAppearance = ProcessInfo.processInfo.environment["DANYALGIL_SCREENSHOT_APPEARANCE"],
+           let appearance = AppAppearance(rawValue: requestedAppearance) {
+            viewModel.appAppearance = appearance
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
             guard let self else { return }
             switch mode {
@@ -237,6 +246,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.setSubmenu(languageMenu, for: languageItem)
         menu.addItem(languageItem)
 
+        let appearanceItem = NSMenuItem(title: L10n.text("Appearance"), action: nil, keyEquivalent: "")
+        let appearanceMenu = NSMenu(title: L10n.text("Appearance"))
+        for (index, appearance) in AppAppearance.allCases.enumerated() {
+            let title: String
+            switch appearance {
+            case .automatic: title = L10n.text("Automatic (macOS)")
+            case .light: title = L10n.text("Light")
+            case .dark: title = L10n.text("Dark")
+            }
+            let item = NSMenuItem(title: title, action: #selector(selectAppearance(_:)), keyEquivalent: "")
+            item.target = self
+            item.tag = index
+            item.state = viewModel.appAppearance == appearance ? .on : .off
+            appearanceMenu.addItem(item)
+        }
+        menu.setSubmenu(appearanceMenu, for: appearanceItem)
+        menu.addItem(appearanceItem)
+
         let hoverItem = NSMenuItem(title: L10n.text("Hover to Open"), action: nil, keyEquivalent: "")
         let hoverMenu = NSMenu(title: L10n.text("Hover to Open"))
         hoverDelayItems = []
@@ -381,13 +408,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 guard let self else { return }
                 self.downloadUpdateItem?.isHidden = false
                 self.downloadUpdateItem?.title = L10n.format("Download Version %@…", version)
+            }
+        }
+        updateChecker.onInstallStarted = { [weak self] version in
+            Task { @MainActor in
+                guard let self else { return }
                 self.viewModel.push(AppNotification(
                     appName: "Danyalgil Island",
-                    title: L10n.text("Update available!"),
-                    body: L10n.format("Version %@ — download it from the ✨ menu.", version),
+                    title: L10n.text("Updating automatically…"),
+                    body: L10n.format("Downloading and installing version %@.", version),
                     symbol: "arrow.down.circle.fill",
                     tint: .cyan
                 ))
+            }
+        }
+        updateChecker.onInstallFailed = { [weak self] version, message in
+            Task { @MainActor in
+                guard let self else { return }
+                self.downloadUpdateItem?.isHidden = false
+                self.viewModel.push(AppNotification(
+                    appName: "Danyalgil Island",
+                    title: L10n.text("Automatic update failed"),
+                    body: L10n.format("Version %@: %@", version, message),
+                    symbol: "exclamationmark.triangle.fill",
+                    tint: .orange
+                ), bypassSilent: true)
+            }
+        }
+        updateChecker.onInstallReady = { [weak self] _, applicationURL in
+            Task { @MainActor in
+                self?.relaunch(afterUpdating: applicationURL)
             }
         }
         updateChecker.onUpToDate = { [weak self] in
@@ -410,6 +460,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func downloadUpdate() {
         updateChecker.openDownloadPage()
+    }
+
+    private func relaunch(afterUpdating applicationURL: URL) {
+        let relauncher = Process()
+        relauncher.executableURL = URL(fileURLWithPath: "/bin/sh")
+        relauncher.arguments = [
+            "-c",
+            "while /bin/kill -0 \"$1\" 2>/dev/null; do /bin/sleep 0.2; done; /usr/bin/open \"$2\"",
+            "danyalgil-relauncher",
+            String(ProcessInfo.processInfo.processIdentifier),
+            applicationURL.path
+        ]
+        do {
+            try relauncher.run()
+            NSApp.terminate(nil)
+        } catch {
+            viewModel.push(AppNotification(
+                appName: "Danyalgil Island",
+                title: L10n.text("Update installed"),
+                body: L10n.text("Quit and reopen the app to finish the update."),
+                symbol: "checkmark.circle.fill",
+                tint: .green
+            ), bypassSilent: true)
+        }
     }
 
     @objc private func toggleSilent() {
@@ -579,6 +653,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func selectLanguage(_ sender: NSMenuItem) {
         guard AppLanguage.allCases.indices.contains(sender.tag) else { return }
         viewModel.setLanguage(AppLanguage.allCases[sender.tag])
+        rebuildStatusMenu()
+    }
+
+    @objc private func selectAppearance(_ sender: NSMenuItem) {
+        guard AppAppearance.allCases.indices.contains(sender.tag) else { return }
+        viewModel.setAppearance(AppAppearance.allCases[sender.tag])
         rebuildStatusMenu()
     }
 

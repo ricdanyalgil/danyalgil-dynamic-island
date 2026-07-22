@@ -1,5 +1,12 @@
 import AppKit
+import CoreGraphics
 import SwiftUI
+
+/// A non-activating panel that can still give keyboard focus to controls such
+/// as the terminal prompt text field.
+private final class NotchPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+}
 
 /// Borderless, transparent panel anchored to the top/center of the notched screen.
 @MainActor
@@ -10,7 +17,7 @@ final class NotchWindowController {
     init(viewModel: NotchViewModel) {
         self.viewModel = viewModel
 
-        panel = NSPanel(
+        panel = NotchPanel(
             contentRect: .zero,
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
@@ -33,9 +40,17 @@ final class NotchWindowController {
         panel.contentView = hosting
     }
 
-    /// Preferred screen: the one with a notch; otherwise, the main one.
+    /// Always use the macOS primary display (the one that owns the menu bar).
+    /// `NSScreen.main` follows the active app/window and can therefore jump to
+    /// a secondary display while the desktop is extended.
     static func targetScreen() -> NSScreen? {
-        NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.main
+        let primaryDisplayID = CGMainDisplayID()
+        return NSScreen.screens.first { screen in
+            guard let number = screen.deviceDescription[
+                NSDeviceDescriptionKey("NSScreenNumber")
+            ] as? NSNumber else { return false }
+            return CGDirectDisplayID(number.uint32Value) == primaryDisplayID
+        } ?? NSScreen.screens.first
     }
 
     func show() {
@@ -46,21 +61,13 @@ final class NotchWindowController {
 
     func repositionOnScreen() {
         guard let screen = Self.targetScreen() else { return }
-        let size = panel.frame.size
-        let x = screen.frame.midX - size.width / 2
-        let y = screen.frame.maxY - viewModel.floatingTopGap - size.height
-        panel.setFrame(NSRect(x: x, y: y, width: size.width, height: size.height), display: true)
+        panel.setFrame(frame(for: panel.frame.size, on: screen), display: true)
     }
 
     /// Resizes while keeping the top/center fixed.
     func resize(to size: CGSize, animated: Bool = true) {
         guard let screen = Self.targetScreen() else { return }
-        let frame = NSRect(
-            x: screen.frame.midX - size.width / 2,
-            y: screen.frame.maxY - viewModel.floatingTopGap - size.height,
-            width: size.width,
-            height: size.height
-        )
+        let frame = frame(for: size, on: screen)
         if animated {
             NSAnimationContext.runAnimationGroup { ctx in
                 ctx.duration = 0.28
@@ -70,5 +77,14 @@ final class NotchWindowController {
         } else {
             panel.setFrame(frame, display: true)
         }
+    }
+
+    private func frame(for size: CGSize, on screen: NSScreen) -> NSRect {
+        NSRect(
+            x: screen.frame.midX - size.width / 2,
+            y: screen.frame.maxY - viewModel.floatingTopGap - size.height,
+            width: size.width,
+            height: size.height
+        )
     }
 }

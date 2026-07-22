@@ -9,6 +9,7 @@ enum NotchState {
 
 enum ExpandedTab {
     case media
+    case terminal
     case tray
     case calendar
     case widgets
@@ -23,8 +24,19 @@ final class NotchViewModel: ObservableObject {
 
     @Published var state: NotchState = .closed
     @Published var activity: TransientActivity = .none
+    @Published var terminalPrompt: TerminalPrompt?
+    @Published var terminalExecutions: [TerminalExecutionInfo] = []
     @Published var expandedTab: ExpandedTab = .media
     @Published var appLanguage: AppLanguage = L10n.selectedLanguage
+    @Published var appAppearance: AppAppearance = {
+        let stored = UserDefaults.standard.string(forKey: "appAppearance") ?? "automatic"
+        return AppAppearance(rawValue: stored) ?? .automatic
+    }() {
+        didSet {
+            UserDefaults.standard.set(appAppearance.rawValue, forKey: "appAppearance")
+            layout()
+        }
+    }
 
     #if DEBUG
     var documentationMode = false
@@ -190,6 +202,8 @@ final class NotchViewModel: ObservableObject {
     private var collapseTimer: Timer?
     private var hoverExpansionTimer: Timer?
     private var pendingNotifications: [AppNotification] = []
+    private var activePromptCompletion: EventServer.PromptCompletion?
+    private var pendingTerminalPrompts: [(TerminalPrompt, EventServer.PromptCompletion)] = []
     private var productivityTimer: Timer?
     private var pomodoroEndDate: Date?
     private var stopwatchStartedAt: Date?
@@ -340,11 +354,19 @@ final class NotchViewModel: ObservableObject {
         calendarManager.start()
 
         // Terminal events (Claude Code, VSCode, Antigravity…)
-        eventServer = EventServer { [weak self] notif in
-            Task { @MainActor in
-                self?.push(notif)
+        eventServer = EventServer(
+            notificationHandler: { [weak self] notif in
+                Task { @MainActor in self?.push(notif) }
+            },
+            promptHandler: { [weak self] prompt, completion in
+                Task { @MainActor in
+                    self?.receiveTerminalPrompt(prompt, completion: completion)
+                }
+            },
+            terminalHandler: { [weak self] event in
+                Task { @MainActor in self?.handleTerminalExecution(event) }
             }
-        }
+        )
         eventServer?.start()
 
         // Wi-Fi/Bluetooth state is refreshed lazily on expand() instead of at
@@ -364,12 +386,22 @@ final class NotchViewModel: ObservableObject {
             notchSize = CGSize(width: max(width, 160), height: inset)
             hasNotch = true
             floatingTopGap = 0
+        } else if let number = screen.deviceDescription[
+            NSDeviceDescriptionKey("NSScreenNumber")
+        ] as? NSNumber, CGDisplayIsBuiltin(CGDirectDisplayID(number.uint32Value)) != 0 {
+            // Some scaled resolutions report no safe area even on a built-in
+            // notched panel. Anchor to the screen edge and use the menu-bar
+            // height as the best available notch height instead of floating
+            // the island below it.
+            let menuBarHeight = screen.frame.maxY - screen.visibleFrame.maxY
+            notchSize = CGSize(width: 200, height: max(menuBarHeight, 30))
+            hasNotch = true
+            floatingTopGap = 0
         } else {
-            // No notch: floating pill below the menu bar
+            // External display: keep the floating island top-centered.
             notchSize = CGSize(width: 190, height: 36)
             hasNotch = false
-            let menuBarHeight = screen.frame.maxY - screen.visibleFrame.maxY
-            floatingTopGap = max(menuBarHeight, 24) + 6
+            floatingTopGap = 0
         }
     }
 
@@ -379,6 +411,7 @@ final class NotchViewModel: ObservableObject {
         guard state == .closed else { return 0 }
         switch activity {
         case .none:
+            if !terminalExecutions.isEmpty { return 108 }
             if productivityEnabled, pomodoroRunning || stopwatchRunning {
                 return 86
             }
@@ -403,9 +436,17 @@ final class NotchViewModel: ObservableObject {
         return false
     }
 
+    var isShowingOverlay: Bool {
+        terminalPrompt != nil || isShowingNotification
+    }
+
     var shapeSize: CGSize {
         switch state {
         case .closed:
+            if let prompt = terminalPrompt {
+                let height: CGFloat = prompt.allowsTextEntry ? 208 : 164
+                return CGSize(width: max(notchSize.width + 400, 600), height: height)
+            }
             if isShowingNotification {
                 return CGSize(
                     width: max(notchSize.width + 330, 500),
@@ -414,7 +455,7 @@ final class NotchViewModel: ObservableObject {
             }
             return CGSize(width: notchSize.width + wingWidth * 2, height: notchSize.height)
         case .expanded:
-            return CGSize(width: max(notchSize.width + 360, 580), height: 252)
+            return CGSize(width: max(notchSize.width + 440, 660), height: 310)
         }
     }
 
@@ -432,10 +473,15 @@ final class NotchViewModel: ObservableObject {
         onLayoutChange?(desiredWindowSize())
     }
 
+    func setAppearance(_ appearance: AppAppearance) {
+        appAppearance = appearance
+    }
+
     // MARK: Open/closed state
 
     func expand(tab: ExpandedTab? = nil) {
         collapseTimer?.invalidate()
+        guard terminalPrompt == nil else { return }
         if let tab { expandedTab = tab }
         refreshWifi()
         refreshBluetooth()
@@ -507,6 +553,13 @@ final class NotchViewModel: ObservableObject {
             default: return
             }
         }
+        // An interactive terminal question remains visible until answered.
+        if terminalPrompt != nil {
+            if case .notification(let notification) = new {
+                pendingNotifications.append(notification)
+            }
+            return
+        }
         // Notifications take priority over HUDs
         if case .notification = activity, case .hud = new { return }
         guard state == .closed else {
@@ -532,7 +585,11 @@ final class NotchViewModel: ObservableObject {
     }
 
     private func drainQueueIfIdle() {
-        guard state == .closed, activity == .none, !pendingNotifications.isEmpty else { return }
+        guard terminalPrompt == nil,
+              state == .closed,
+              activity == .none,
+              !pendingNotifications.isEmpty
+        else { return }
         let next = pendingNotifications.removeFirst()
         showActivity(.notification(next), for: next.actionURL == nil ? 4.0 : 10.0)
     }
@@ -548,6 +605,10 @@ final class NotchViewModel: ObservableObject {
     /// while silent mode is on.
     func push(_ notif: AppNotification, bypassSilent: Bool = false) {
         guard bypassSilent || (!silentMode && !notificationsAreSnoozed) else { return }
+        if terminalPrompt != nil {
+            pendingNotifications.append(notif)
+            return
+        }
         if bypassSilent, silentMode {
             // Show directly, skipping the silent-mode filter in showActivity
             dismissTimer?.invalidate()
@@ -571,6 +632,90 @@ final class NotchViewModel: ObservableObject {
         NSWorkspace.shared.open(url)
         dismissTimer?.invalidate()
         clearActivity()
+    }
+
+    // MARK: Terminal prompts
+
+    func receiveTerminalPrompt(
+        _ prompt: TerminalPrompt,
+        completion: @escaping EventServer.PromptCompletion
+    ) {
+        guard terminalPrompt == nil else {
+            pendingTerminalPrompts.append((prompt, completion))
+            return
+        }
+        presentTerminalPrompt(prompt, completion: completion)
+    }
+
+    func answerTerminalPrompt(_ answer: String) {
+        guard let prompt = terminalPrompt else { return }
+        let cleanAnswer = answer.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanAnswer.isEmpty else { return }
+        finishTerminalPrompt(id: prompt.id, answer: cleanAnswer)
+    }
+
+    func cancelTerminalPrompt() {
+        guard let prompt = terminalPrompt else { return }
+        finishTerminalPrompt(id: prompt.id, answer: nil)
+    }
+
+    var currentTerminalExecution: TerminalExecutionInfo? {
+        terminalExecutions.last
+    }
+
+    private func handleTerminalExecution(_ event: TerminalExecutionEvent) {
+        switch event {
+        case .started(let execution):
+            terminalExecutions.removeAll { $0.id == execution.id }
+            terminalExecutions.append(execution)
+            layout()
+        case .ended(let id, let exitCode, let shouldNotify):
+            guard let execution = terminalExecutions.first(where: { $0.id == id }) else { return }
+            terminalExecutions.removeAll { $0.id == id }
+            layout()
+            guard shouldNotify else { return }
+            let succeeded = exitCode.map { $0 == 0 } ?? true
+            push(AppNotification(
+                appName: execution.terminalName,
+                title: succeeded ? L10n.text("Command completed") : L10n.text("Command finished with an error"),
+                body: execution.command,
+                symbol: succeeded ? "checkmark.circle.fill" : "xmark.octagon.fill",
+                tint: succeeded ? .green : .red
+            ))
+        }
+    }
+
+    private func presentTerminalPrompt(
+        _ prompt: TerminalPrompt,
+        completion: @escaping EventServer.PromptCompletion
+    ) {
+        collapseTimer?.invalidate()
+        dismissTimer?.invalidate()
+        if case .notification(let notification) = activity {
+            pendingNotifications.insert(notification, at: 0)
+        }
+        activity = .none
+        state = .closed
+        terminalPrompt = prompt
+        activePromptCompletion = completion
+        layout()
+    }
+
+    private func finishTerminalPrompt(id: UUID, answer: String?) {
+        guard terminalPrompt?.id == id else { return }
+        let completion = activePromptCompletion
+        activePromptCompletion = nil
+
+        if pendingTerminalPrompts.isEmpty {
+            terminalPrompt = nil
+        } else {
+            let next = pendingTerminalPrompts.removeFirst()
+            terminalPrompt = next.0
+            activePromptCompletion = next.1
+        }
+        layout()
+        completion?(answer)
+        if terminalPrompt == nil { drainQueueIfIdle() }
     }
 
     func toggleSilentMode() {
